@@ -26,22 +26,3 @@ export function HomeIcon({ name }: { name: IconName }) {
     </svg>
   );
 }
-
-// Figma includes system chrome for reference. Actual phones draw their own.
-export function PreviewStatusBar() {
-  return (
-    <div className="preview-status" aria-hidden="true">
-      <span>9:41</span>
-      <svg width="78" height="18" viewBox="0 0 78 18" fill="currentColor">
-        <rect x="1" y="12" width="3" height="4" rx=".6" />
-        <rect x="6" y="9" width="3" height="7" rx=".6" />
-        <rect x="11" y="6" width="3" height="10" rx=".6" />
-        <rect x="16" y="3" width="3" height="13" rx=".6" />
-        <path d="M24 6a14 14 0 0 1 18 0l-2 2a11 11 0 0 0-14 0zm4 4a8 8 0 0 1 10 0l-2 2a5 5 0 0 0-6 0zm3 4a3 3 0 0 1 4 0l-2 2z" />
-        <rect x="49" y="4" width="24" height="11" rx="3" fill="none" stroke="currentColor" strokeOpacity=".5" />
-        <rect x="51" y="6" width="20" height="7" rx="1.5" />
-        <rect x="74.5" y="7" width="2" height="5" rx="1" opacity=".5" />
-      </svg>
-    </div>
-  );
-}

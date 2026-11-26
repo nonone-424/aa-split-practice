@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 import { Button } from "../components/Button";
 import { ReceiptIllustration } from "../components/ReceiptIllustration";
-import { HomeIcon, PreviewStatusBar } from "../components/HomeIcons";
+import { HomeIcon } from "../components/HomeIcons";
 
 export default function HomePage() {
   const cameraInput = useRef<HTMLInputElement>(null);
@@ -51,7 +51,6 @@ export default function HomePage() {
 
   return (
     <main className="home">
-      <PreviewStatusBar />
       <header className="home-header">
         <HomeIcon name="receipt" />
         <span>Table Split</span>
@@ -93,7 +92,6 @@ export default function HomePage() {
         {error && <p className="error-message" role="alert">{error}</p>}
         {notice && <p className="notice" role="status">{notice}</p>}
       </div>
-      <div className="preview-home-indicator" aria-hidden="true" />
     </main>
   );
 }

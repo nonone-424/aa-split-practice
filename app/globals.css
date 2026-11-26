@@ -97,35 +97,8 @@ body {
 .error-message { color: var(--error); }
 .notice { color: var(--ink); text-align: center; }
 
-.preview-status, .preview-home-indicator { display: none; }
-
-@media (hover: hover) and (pointer: fine) {
+@media (min-width: 376px) {
   body { background: #f0f0f0; }
-  .home { min-height: 812px; padding-top: 44px; padding-bottom: 50px; }
-  .preview-status {
-    position: absolute;
-    top: 0;
-    left: 50px;
-    right: 30px;
-    height: 44px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-size: 16px;
-    font-weight: 600;
-    color: #111;
-  }
-  .preview-home-indicator {
-    position: absolute;
-    bottom: 8px;
-    left: 50%;
-    display: block;
-    transform: translateX(-50%);
-    width: 134px;
-    height: 5px;
-    border-radius: 100px;
-    background: var(--ink);
-  }
 }
 
 @media (max-width: 374px) {
