@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 import { Button } from "../components/Button";
 import { ReceiptIllustration } from "../components/ReceiptIllustration";
+import { HomeIcon, PreviewStatusBar } from "../components/HomeIcons";
 
 export default function HomePage() {
   const cameraInput = useRef<HTMLInputElement>(null);
@@ -50,14 +51,15 @@ export default function HomePage() {
 
   return (
     <main className="home">
+      <PreviewStatusBar />
       <header className="home-header">
-        <span className="brand-symbol" aria-hidden="true">aa / split</span>
-        <span className="brand-caption">TABLE SPLIT</span>
+        <HomeIcon name="receipt" />
+        <span>Table Split</span>
       </header>
 
       <section className="intro">
-        <h1>Split a<br className="title-break" /> receipt.</h1>
-        <p>Take a clear photo of the whole receipt.</p>
+        <h1>Split the<br />bill.</h1>
+        <p>Snap a receipt. Pick what you ate.</p>
       </section>
 
       <div className="home-visual">
@@ -78,19 +80,20 @@ export default function HomePage() {
       <div className="actions">
         <input ref={cameraInput} type="file" accept="image/*" capture="environment" onChange={choosePhoto} hidden />
         <input ref={galleryInput} type="file" accept="image/*" onChange={choosePhoto} hidden />
-        {photo && <p className="selection-status" role="status">Receipt selected. Ready for review when scanning is available.</p>}
-        {error && <p className="error-message" role="alert">{error}</p>}
         <Button onClick={() => cameraInput.current?.click()}>
-          <span className="camera-icon" aria-hidden="true" /> Take a photo
+          <HomeIcon name="camera" /> Scan receipt
         </Button>
         <Button variant="secondary" onClick={() => galleryInput.current?.click()}>
-          <span className="gallery-icon" aria-hidden="true" /> Upload from gallery
+          <HomeIcon name="upload" /> Upload a photo
         </Button>
         <Button variant="text" onClick={() => setNotice("Manual bill entry will be available in the next screen.")}>
-          Enter a bill manually
+          Enter manually
         </Button>
+        {photo && <p className="selection-status" role="status">Receipt selected. Ready for review when scanning is available.</p>}
+        {error && <p className="error-message" role="alert">{error}</p>}
         {notice && <p className="notice" role="status">{notice}</p>}
       </div>
+      <div className="preview-home-indicator" aria-hidden="true" />
     </main>
   );
 }
