@@ -7,6 +7,7 @@ import { BillHeader } from "../../../components/BillHeader";
 import { Button } from "../../../components/Button";
 import { HomeIcon } from "../../../components/HomeIcons";
 import { fileToDataUrl, loadBill, PRACTICE_ROOM_CODE, updateBill } from "../../../lib/practice-room";
+import { isNativeApp, nativePhoto } from "../../../lib/native-photo";
 import "./payer.css";
 
 export default function PayerPage() {
@@ -42,6 +43,10 @@ export default function PayerPage() {
   function selectQr(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = "";
+    acceptQr(file);
+  }
+
+  function acceptQr(file?: File | null) {
     if (!file) return;
     if (!file.type.startsWith("image/") || !file.size) {
       setError("Choose a valid image of your payment QR.");
@@ -49,6 +54,12 @@ export default function PayerPage() {
     }
     setQr(file);
     setError("");
+  }
+
+  async function openQr() {
+    if (!isNativeApp()) { fileInput.current?.click(); return; }
+    try { acceptQr(await nativePhoto("gallery")); }
+    catch { setError("Could not open your photos. Check permissions in Settings."); }
   }
 
   async function createRoom(event: FormEvent<HTMLFormElement>) {
@@ -96,7 +107,7 @@ export default function PayerPage() {
         <section className="payer-qr" aria-label="Payment QR">
           <h2>Payment QR</h2>
           <input ref={fileInput} type="file" accept="image/*" onChange={selectQr} hidden />
-          <button type="button" className="payer-upload" onClick={() => fileInput.current?.click()}>
+          <button type="button" className="payer-upload" onClick={() => void openQr()}>
             {showQr ? (
               <>
                 {/* eslint-disable-next-line @next/next/no-img-element */}

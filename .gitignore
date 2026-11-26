@@ -159,3 +159,8 @@ vite.config.ts.timestamp-*
 
 # Playwright regression screenshots
 e2e/screenshots/
+
+# Capacitor generated web assets and build output
+ios/App/App/public/
+ios/App/Pods/
+ios/DerivedData/

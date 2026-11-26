@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { BillHeader } from "../../../../components/BillHeader";
 import { Button } from "../../../../components/Button";
@@ -8,6 +8,8 @@ import { computeSplit, shareFor } from "../../../../lib/bill";
 import type { Bill } from "../../../../lib/bill";
 import { money, rm } from "../../../../lib/money";
 import { getCurrentMemberId, loadBill, markPaid, saveBill } from "../../../../lib/practice-room";
+import { copyText } from "../../../../lib/clipboard";
+import { useResume } from "../../../../lib/use-resume";
 import "./paid.css";
 
 export default function PaidPage() {
@@ -19,20 +21,23 @@ export default function PaidPage() {
   const [copied, setCopied] = useState(false);
   const [ready, setReady] = useState(false);
 
-  useEffect(() => {
+  const refresh = useCallback(() => {
     const loaded = loadBill(code);
     const current = getCurrentMemberId(code);
     if (loaded && current) {
-      setBill(loaded);
       setMemberId(current);
       if (!loaded.members.find(member => member.id === current)?.paid) {
         const next = markPaid(loaded, current, true);
         saveBill(next);
         setBill(next);
+      } else {
+        setBill(loaded);
       }
     }
     setReady(true);
   }, [code]);
+  useEffect(refresh, [refresh]);
+  useResume(refresh);
 
   const split = useMemo(() => (bill ? computeSplit(bill) : null), [bill]);
   const share = bill && split && memberId ? shareFor(split, memberId) : null;
@@ -44,8 +49,7 @@ export default function PaidPage() {
     try {
       if (navigator.share) await navigator.share({ text });
       else {
-        await navigator.clipboard.writeText(text);
-        setCopied(true);
+        setCopied(await copyText(text));
         window.setTimeout(() => setCopied(false), 2000);
       }
     } catch {

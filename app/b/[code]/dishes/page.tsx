@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { BillHeader } from "../../../../components/BillHeader";
 import { Button } from "../../../../components/Button";
@@ -10,6 +10,7 @@ import { money, rm } from "../../../../lib/money";
 import {
   getCurrentMemberId, loadBill, membersClaiming, saveBill, toggleClaim,
 } from "../../../../lib/practice-room";
+import { useResume } from "../../../../lib/use-resume";
 import "./dishes.css";
 
 export default function DishesPage() {
@@ -20,7 +21,7 @@ export default function DishesPage() {
   const [memberId, setMemberId] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
 
-  useEffect(() => {
+  const refresh = useCallback(() => {
     const loaded = loadBill(code);
     const current = getCurrentMemberId(code);
     if (loaded && current && loaded.members.some(entry => entry.id === current)) {
@@ -29,6 +30,8 @@ export default function DishesPage() {
     }
     setReady(true);
   }, [code]);
+  useEffect(refresh, [refresh]);
+  useResume(refresh);
 
   const me = bill && memberId ? bill.members.find(entry => entry.id === memberId) ?? null : null;
   const split = useMemo(() => (bill ? computeSplit(bill) : null), [bill]);
@@ -111,14 +114,21 @@ export default function DishesPage() {
       <div className="claim-footer">
         <div className="claim-total">
           <span className="claim-total-label">Your items so far<small>Before fees</small></span>
-          <strong>{rm(mySubtotal)}</strong>
+          <strong key={mySubtotal} className="motion-amount">{rm(mySubtotal)}</strong>
         </div>
         {bill.settled && myShare ? (
           <Button onClick={() => router.push(`/b/${code}/share`)}>Pay {payerName} {rm(myShare.totalCents)}</Button>
         ) : (
-          <Button variant="secondary" disabled={!allClaimed} onClick={() => undefined}>
-            Waiting for {payerName} to settle
-          </Button>
+          <>
+            <Button variant="secondary" disabled={!allClaimed} onClick={() => undefined}>
+              Waiting for {payerName} to settle
+            </Button>
+            <p className="claim-hint">
+              {allClaimed
+                ? `All dishes claimed — ${payerName} can settle the table now.`
+                : `Claim every dish to let ${payerName} settle.`}
+            </p>
+          </>
         )}
       </div>
     </main>

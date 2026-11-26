@@ -1,14 +1,15 @@
 "use client";
 
-import Image from "next/image";
-import { useEffect, useState } from "react";
+import { ReceiptIllustration } from "../../../components/ReceiptIllustration";
+import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { BillHeader } from "../../../components/BillHeader";
 import { Button } from "../../../components/Button";
 import {
-  addMember, ensureBill, loadBill, MEMBER_COLOURS, saveBill, setCurrentMemberId,
+  addMember, ensureBill, getCurrentMemberId, loadBill, MEMBER_COLOURS, saveBill, setCurrentMemberId,
 } from "../../../lib/practice-room";
+import { useResume } from "../../../lib/use-resume";
 import "./join.css";
 
 export function JoinTable({ code }: { code: string }) {
@@ -17,11 +18,26 @@ export function JoinTable({ code }: { code: string }) {
   const [name, setName] = useState("");
   const [colour, setColour] = useState<string>(MEMBER_COLOURS[4].value);
   const [notice, setNotice] = useState("");
+  const [existing, setExisting] = useState<{ name: string } | null>(null);
 
-  useEffect(() => {
+  const refresh = useCallback(() => {
     const bill = loadBill(code);
     setPayer(bill?.payer.name || "Kai");
+    const current = getCurrentMemberId(code);
+    const member = bill && current ? bill.members.find(entry => entry.id === current) : undefined;
+    setExisting(member ? { name: member.name } : null);
   }, [code]);
+  useEffect(refresh, [refresh]);
+  useResume(refresh);
+
+  function forgetMe() {
+    try {
+      sessionStorage.removeItem(`tablesplit.me-${code}`);
+    } catch {
+      // Nothing to clear when storage is unavailable.
+    }
+    setExisting(null);
+  }
 
   function join(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -42,7 +58,19 @@ export function JoinTable({ code }: { code: string }) {
   return (
     <main className="join-screen">
       <BillHeader backHref="/" backLabel="Back to home" navigationTitle={`Room ${code}`} title="Join the table" description={`${payer} invited you to split a bill.`} />
-      <Image className="join-artwork" src="/join-cups-full.png" alt="" width={465} height={245} unoptimized preload />
+      <ReceiptIllustration paired />
+      {existing ? (
+        <div className="join-form join-returning">
+          <div className="join-member" aria-label="You are already at this table">
+            <span className="join-member-avatar" style={{ backgroundColor: colour }}>{Array.from(existing.name)[0]?.toUpperCase()}</span>
+            <span>{existing.name}</span>
+          </div>
+          <p className="join-returning-note">You are already at this table.</p>
+          <Button onClick={() => router.push(`/b/${code}/dishes`)}>Pick my dishes</Button>
+          <Button variant="secondary" onClick={() => router.push(`/b/${code}/share`)}>See my share</Button>
+          <button type="button" className="join-switch" onClick={forgetMe}>Use a different name</button>
+        </div>
+      ) : (
       <form className="join-form" onSubmit={join}>
         <label className="join-name">
           <span>Your name</span>
@@ -62,7 +90,7 @@ export function JoinTable({ code }: { code: string }) {
           </div>
         </fieldset>
         <div className="join-member" aria-label="Member preview">
-          <span className="join-member-avatar" style={{ backgroundColor: colour }}>{Array.from(displayName)[0]?.toUpperCase()}</span>
+          <span key={colour} className="join-member-avatar" style={{ backgroundColor: colour }}>{Array.from(displayName)[0]?.toUpperCase()}</span>
           <span>{displayName}</span>
         </div>
         <div className="join-footer">
@@ -70,6 +98,7 @@ export function JoinTable({ code }: { code: string }) {
           {notice && <p className="notice" role="status">{notice}</p>}
         </div>
       </form>
+      )}
     </main>
   );
 }

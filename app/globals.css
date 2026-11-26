@@ -88,6 +88,16 @@ body {
 .button--secondary { color: var(--blue); background: var(--paper); border-color: var(--blue); }
 .button--secondary:active { background: var(--selected); }
 .button--text { color: var(--blue); background: transparent; }
+/* A disabled control must look disabled, otherwise a tap reads as "the app is broken". */
+.button:disabled, .button[aria-disabled="true"] {
+  opacity: .45;
+  cursor: default;
+  background: #cfd4e0;
+  border-color: #cfd4e0;
+  color: #5b6172;
+}
+.button--secondary:disabled, .button--text:disabled { background: transparent; border-color: #cfd4e0; color: #8b92a6; }
+.button:disabled:active { background: #cfd4e0; }
 .button:focus-visible, .remove-photo:focus-visible { outline: 3px solid #f3ad21; outline-offset: 3px; }
 .photo-preview { position: relative; width: 100%; height: 100%; border: 1px solid #d5d9e5; background: var(--selected); border-radius: 12px; overflow: hidden; display: grid; place-items: center; }
 .photo-preview img { width: 100%; height: 100%; object-fit: contain; }
@@ -108,6 +118,10 @@ body {
 @media (min-width: 376px) {
   body { background: #f0f0f0; }
 }
+
+/* The native phone fills the display, including newer iPhone widths. */
+.native-app body { background: var(--paper); }
+.native-app main.home, .native-app main[class$="-screen"] { max-width: 100%; }
 
 @media (max-width: 374px) {
   .intro h1 { font-size: clamp(36px, 12.8vw, 48px); line-height: 1.21; }

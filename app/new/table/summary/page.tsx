@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { BillHeader } from "../../../../components/BillHeader";
 import { Button } from "../../../../components/Button";
@@ -8,6 +8,7 @@ import { computeSplit } from "../../../../lib/bill";
 import type { Bill } from "../../../../lib/bill";
 import { rm } from "../../../../lib/money";
 import { loadBill, PRACTICE_ROOM_CODE } from "../../../../lib/practice-room";
+import { useResume } from "../../../../lib/use-resume";
 import "./summary.css";
 
 export default function BillSummaryPage() {
@@ -15,10 +16,12 @@ export default function BillSummaryPage() {
   const [bill, setBill] = useState<Bill | null>(null);
   const [ready, setReady] = useState(false);
 
-  useEffect(() => {
+  const refresh = useCallback(() => {
     setBill(loadBill(PRACTICE_ROOM_CODE));
     setReady(true);
   }, []);
+  useEffect(refresh, [refresh]);
+  useResume(refresh);
 
   const split = useMemo(() => (bill ? computeSplit(bill) : null), [bill]);
 

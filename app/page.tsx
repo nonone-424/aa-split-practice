@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Button } from "../components/Button";
 import { ReceiptIllustration } from "../components/ReceiptIllustration";
 import { HomeIcon } from "../components/HomeIcons";
+import { isNativeApp, nativePhoto } from "../lib/native-photo";
 
 export default function HomePage() {
   const cameraInput = useRef<HTMLInputElement>(null);
@@ -30,6 +31,10 @@ export default function HomePage() {
   function choosePhoto(event: ChangeEvent<HTMLInputElement>) {
     const selected = event.target.files?.[0];
     event.target.value = "";
+    acceptPhoto(selected);
+  }
+
+  function acceptPhoto(selected?: File | null) {
     if (!selected) return;
     setNotice("");
     if (!selected.type.startsWith("image/") && !/\.(heic|heif)$/i.test(selected.name)) {
@@ -42,6 +47,15 @@ export default function HomePage() {
     }
     setError("");
     setPhoto(selected);
+  }
+
+  async function openPhoto(source: "camera" | "gallery") {
+    if (!isNativeApp()) {
+      (source === "camera" ? cameraInput : galleryInput).current?.click();
+      return;
+    }
+    try { acceptPhoto(await nativePhoto(source)); }
+    catch { setError("Could not open your camera or photos. Check permissions in Settings."); }
   }
 
   function clearPhoto() {
@@ -80,10 +94,10 @@ export default function HomePage() {
       <div className="actions">
         <input ref={cameraInput} type="file" accept="image/*" capture="environment" onChange={choosePhoto} hidden />
         <input ref={galleryInput} type="file" accept="image/*" onChange={choosePhoto} hidden />
-        <Button onClick={() => cameraInput.current?.click()}>
+        <Button onClick={() => void openPhoto("camera")}>
           <HomeIcon name="camera" /> Scan receipt
         </Button>
-        <Button variant="secondary" onClick={() => galleryInput.current?.click()}>
+        <Button variant="secondary" onClick={() => void openPhoto("gallery")}>
           <HomeIcon name="upload" /> Upload a photo
         </Button>
         <Link href="/new/manual" className="button button--text">Enter manually</Link>

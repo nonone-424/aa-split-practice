@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { BillHeader } from "../../../components/BillHeader";
 import { Button } from "../../../components/Button";
@@ -8,17 +8,21 @@ import { computeSplit } from "../../../lib/bill";
 import type { Bill } from "../../../lib/bill";
 import { money, rm } from "../../../lib/money";
 import { loadBill, membersClaiming, PRACTICE_ROOM_CODE, saveBill } from "../../../lib/practice-room";
+import { useResume } from "../../../lib/use-resume";
 import "./table.css";
 
 export default function TablePage() {
   const router = useRouter();
   const [bill, setBill] = useState<Bill | null>(null);
   const [ready, setReady] = useState(false);
+  const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
+  const refresh = useCallback(() => {
     setBill(loadBill(PRACTICE_ROOM_CODE));
     setReady(true);
   }, []);
+  useEffect(refresh, [refresh]);
+  useResume(refresh);
 
   const split = useMemo(() => (bill ? computeSplit(bill) : null), [bill]);
   const unclaimed = split?.unclaimedItemIds ?? [];
@@ -26,7 +30,8 @@ export default function TablePage() {
   const canSettle = Boolean(bill && bill.members.length > 0 && (bill.mode === "equal" || unclaimed.length === 0) && !bill.settled);
 
   function settle() {
-    if (!bill || !canSettle) return;
+    if (!bill || !canSettle || busy) return;
+    setBusy(true);
     const next = { ...bill, settled: true };
     saveBill(next);
     setBill(next);
@@ -125,7 +130,7 @@ export default function TablePage() {
         ) : (
           <>
             <Button variant="secondary" onClick={() => router.push("/new/invite")}>Invite friends</Button>
-            <Button onClick={settle} disabled={!canSettle}>Settle bill</Button>
+            <Button onClick={settle} disabled={!canSettle || busy}>Settle bill</Button>
             {!canSettle && (
               <p className="table-hint">
                 {bill.members.length === 0

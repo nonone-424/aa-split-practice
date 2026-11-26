@@ -39,3 +39,9 @@
 .join-member { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 12px; margin-top: 28px; background: var(--selected); border-radius: 8px; font-weight: 600; overflow-wrap: anywhere; }
 .join-member-avatar { display: grid; place-items: center; flex: 0 0 32px; width: 32px; height: 32px; color: #fff; border-radius: 50%; }
 .join-footer { display: grid; gap: 8px; margin-top: auto; padding-top: 24px; }
+
+.join-returning { gap: 8px; }
+.join-returning .join-member { margin-top: 8px; }
+.join-returning-note { margin: 0 0 8px; color: #4a526d; font-size: 14px; line-height: 20px; }
+.join-switch { border: 0; background: transparent; color: var(--blue); font: inherit; font-weight: 600; min-height: 44px; cursor: pointer; }
+.join-switch:focus-visible { outline: 3px solid #f3ad21; outline-offset: 2px; border-radius: 8px; }

@@ -282,6 +282,8 @@ await step("08H 汇总：金额和角色正确", async () => {
 
 /* ---------- 05 join ---------- */
 await step("05 加入：空名字被拦截", async () => {
+  // A friend opens the link on a device that has never joined.
+  await page.evaluate(() => sessionStorage.clear());
   await page.goto(`${BASE}/b/${ROOM}`, { waitUntil: "networkidle" });
   await clickButton("Join table");
   expect((await body()).includes("Enter your name"), "空名字没有被拦截");
@@ -297,11 +299,14 @@ await step("05 加入：新成员入桌并分流到认领页", async () => {
   expect(bill.members.length === 2, `成员数不对：${bill.members.length}`);
 });
 
-await step("05 加入：同名重复加入不新增成员", async () => {
+await step("05 加入：再打开链接显示已在桌上", async () => {
   await page.goto(`${BASE}/b/${ROOM}`, { waitUntil: "networkidle" });
-  await page.locator(".join-name input").fill("Aina");
-  await clickButton("Join table");
-  await page.waitForTimeout(700);
+  await page.waitForTimeout(400);
+  const text = await body();
+  expect(text.includes("You are already at this table"), "没有识别出已经加入");
+  await page.getByRole("button", { name: "Pick my dishes" }).click();
+  await page.waitForTimeout(600);
+  expect(page.url().includes(`/b/${ROOM}/dishes`), "回头客没有进入认领页");
   const bill = await page.evaluate(() => JSON.parse(localStorage.getItem("tablesplit.bill-K7M4")));
   expect(bill.members.length === 2, `重复加入后成员数：${bill.members.length}`);
 });
@@ -433,6 +438,7 @@ await step("11 手动账单：付款人建桌并邀请", async () => {
 });
 
 await step("11 均摊：第二人加入后各 RM 12.00", async () => {
+  await page.evaluate(() => sessionStorage.clear());
   await page.goto(`${BASE}/b/${ROOM}`, { waitUntil: "networkidle" });
   await page.locator(".join-name input").fill("Aina");
   await clickButton("Join table");

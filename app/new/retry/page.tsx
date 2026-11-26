@@ -3,9 +3,10 @@
 import { useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 import { useRouter } from "next/navigation";
-import Image from "next/image";
+import { ReceiptIllustration } from "../../../components/ReceiptIllustration";
 import { BillHeader } from "../../../components/BillHeader";
 import { Button } from "../../../components/Button";
+import { isNativeApp, nativePhoto } from "../../../lib/native-photo";
 import "./retry.css";
 
 export default function RetryScanPage() {
@@ -25,6 +26,12 @@ export default function RetryScanPage() {
     router.push("/new/review");
   }
 
+  async function openCamera() {
+    if (!isNativeApp()) { input.current?.click(); return; }
+    try { if (await nativePhoto("camera")) router.push("/new/review"); }
+    catch { setError("Could not open the camera. Check permissions in Settings."); }
+  }
+
   return (
     <main className="retry-screen">
       <BillHeader
@@ -36,13 +43,13 @@ export default function RetryScanPage() {
       />
 
       <div className="retry-artwork">
-        <Image src="/home-hero.jpg" alt="" width={392} height={344} unoptimized />
+        <ReceiptIllustration />
       </div>
       <p className="retry-caption">Keep the receipt flat and well lit.</p>
 
       <div className="retry-footer">
         <input ref={input} type="file" accept="image/*" capture="environment" onChange={retake} hidden />
-        <Button onClick={() => input.current?.click()}>Retake photo</Button>
+        <Button onClick={() => void openCamera()}>Retake photo</Button>
         <Button variant="secondary" onClick={() => router.push("/new/manual")}>Enter manually</Button>
         {error && <p className="error-message" role="alert">{error}</p>}
       </div>

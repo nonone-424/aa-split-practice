@@ -13,6 +13,6 @@
 }
 .retry-screen .bill-heading p { color: #4a526d; }
 .retry-artwork { margin-top: 24px; }
-.retry-artwork img { display: block; width: 100%; height: auto; }
+.retry-artwork { aspect-ratio: 392 / 344; }
 .retry-caption { margin: 8px 0 0; text-align: center; color: #4a526d; font-size: 13px; line-height: 18px; }
 .retry-footer { margin-top: auto; padding-top: 24px; display: grid; gap: 8px; }

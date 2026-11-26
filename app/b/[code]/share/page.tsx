@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { BillHeader } from "../../../../components/BillHeader";
 import { Button } from "../../../../components/Button";
@@ -8,6 +8,7 @@ import { computeSplit, distributeRemainder, shareFor } from "../../../../lib/bil
 import type { Bill } from "../../../../lib/bill";
 import { money, rm } from "../../../../lib/money";
 import { getCurrentMemberId, loadBill, membersClaiming } from "../../../../lib/practice-room";
+import { useResume } from "../../../../lib/use-resume";
 import "./share.css";
 
 export default function SharePage() {
@@ -19,7 +20,7 @@ export default function SharePage() {
   const [expanded, setExpanded] = useState(true);
   const [ready, setReady] = useState(false);
 
-  useEffect(() => {
+  const refresh = useCallback(() => {
     const loaded = loadBill(code);
     const current = getCurrentMemberId(code);
     if (loaded && current) {
@@ -28,6 +29,8 @@ export default function SharePage() {
     }
     setReady(true);
   }, [code]);
+  useEffect(refresh, [refresh]);
+  useResume(refresh);
 
   const me = bill && memberId ? bill.members.find(member => member.id === memberId) ?? null : null;
   const split = useMemo(() => (bill ? computeSplit(bill) : null), [bill]);

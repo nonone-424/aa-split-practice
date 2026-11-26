@@ -12,6 +12,26 @@ npm run build
 npm run typecheck
 ```
 
+## iPhone app (Capacitor)
+
+The native iOS project is in `ios/App/App.xcodeproj`. It bundles the same 13 screens and static
+illustrations as the web version, with a Table Split icon, branded launch screen, native camera
+and photo picker, and light haptic feedback. It does not require the Mac's dev server to launch.
+
+```sh
+npm ci
+npm run ios:sync       # static export + copy into the iOS project
+npm run ios:open       # open Xcode
+```
+
+In Xcode, select the App target → Signing & Capabilities → choose your Apple account's team,
+connect and trust your iPhone, select it as the run destination, and press Run. Enable Developer
+Mode on the iPhone if iOS requests it. The device build requires Xcode's signing and provisioning.
+
+The native bundle currently supports the practice room `K7M4` only. It uses local practice data,
+not a shared backend, and native invitation links are not public links until a real backend and
+web origin are configured. Receipt recognition remains a sample-data demo.
+
 ## Screens
 
 | Route | Screen | Notes |

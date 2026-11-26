@@ -8,6 +8,7 @@ import {
   addMember, loadBill, MEMBER_COLOURS, PRACTICE_ROOM_CODE, saveBill, setCurrentMemberId,
 } from "../../../lib/practice-room";
 import { useRouter } from "next/navigation";
+import { copyText } from "../../../lib/clipboard";
 import "./invite.css";
 
 export default function InvitePage() {
@@ -53,14 +54,9 @@ export default function InvitePage() {
 
   async function copyRoomLink() {
     if (!roomLink) return;
-    try {
-      await navigator.clipboard.writeText(roomLink);
-      setNotice("Room link copied.");
-      setShowLink(false);
-    } catch {
-      setShowLink(true);
-      setNotice("Select the room link to copy it.");
-    }
+    const copied = await copyText(roomLink);
+    setNotice(copied ? "Room link copied." : "Select the room link to copy it.");
+    setShowLink(!copied);
   }
 
   function shareRoomLink() {
