@@ -1,4 +1,5 @@
 import type { BillItem } from "./bill";
+import type { OcrLine } from "./receipt-ocr";
 
 export type ParsedReceipt = {
   items: BillItem[];
@@ -43,6 +44,35 @@ function splitTrailingNumbers(line: string): { label: string; numbers: string[] 
     parts.pop();
   }
   return { label: parts.join(" ").replace(/[.·:=\-…\s]+$/g, "").trim(), numbers };
+}
+
+/**
+ * Vision often returns one observation per column, so "爽口拍黄瓜 | 1 | 18 | 18"
+ * arrives as four boxes. Rebuild the printed rows from their Y position before
+ * looking for prices.
+ */
+export function rowsFromLines(lines: OcrLine[]): string[] {
+  const boxed = lines.filter(line => typeof line.y === "number" && typeof line.x === "number");
+  if (boxed.length === 0) return lines.map(line => line.text);
+
+  const rows: { top: number; height: number; parts: { x: number; text: string }[] }[] = [];
+  for (const line of boxed) {
+    const top = 1 - ((line.y ?? 0) + (line.h ?? 0));
+    const height = line.h ?? 0.02;
+    const row = rows.find(candidate => Math.abs(candidate.top - top) <= Math.max(height, candidate.height) * 0.6);
+    if (row) {
+      row.parts.push({ x: line.x ?? 0, text: line.text });
+      row.top = Math.min(row.top, top);
+      row.height = Math.max(row.height, height);
+    } else {
+      rows.push({ top, height, parts: [{ x: line.x ?? 0, text: line.text }] });
+    }
+  }
+
+  return rows
+    .sort((a, b) => a.top - b.top)
+    .map(row => row.parts.sort((a, b) => a.x - b.x).map(part => part.text).join(" ").trim())
+    .filter(Boolean);
 }
 
 const hasName = (value: string) => /[a-zA-Z]{2}/.test(value) || /[\u3400-\u9fff]{2}/.test(value);

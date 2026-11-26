@@ -9,7 +9,7 @@ import { BillHeader } from "../../../components/BillHeader";
 import type { BillItem } from "../../../lib/bill";
 import { money } from "../../../lib/money";
 import { canReadReceipts, readReceiptLines } from "../../../lib/receipt-ocr";
-import { parseReceipt } from "../../../lib/receipt-parse";
+import { parseReceipt, rowsFromLines } from "../../../lib/receipt-parse";
 import { takePendingReceipt } from "../../../lib/pending-photo";
 import { applyReviewItems, PRACTICE_ROOM_CODE, SAMPLE_RECEIPT, UNSCANNED_ITEM_ID } from "../../../lib/practice-room";
 import "./review.css";
@@ -30,6 +30,7 @@ export default function ReviewReceipt() {
   const [source, setSource] = useState<"sample" | "scan">("sample");
   const [reading, setReading] = useState(false);
   const [scanError, setScanError] = useState("");
+  const [sawLines, setSawLines] = useState<string[]>([]);
   const [editing, setEditing] = useState<ReceiptItem | null>(null);
   const [name, setName] = useState("");
   const [price, setPrice] = useState("");
@@ -60,12 +61,17 @@ export default function ReviewReceipt() {
     (async () => {
       try {
         const lines = await readReceiptLines(pending.dataUrl);
-        const parsed = parseReceipt(lines.map(line => line.text));
+        setSawLines(rowsFromLines(lines).slice(0, 12));
+        const parsed = parseReceipt(rowsFromLines(lines));
         if (!active) return;
         if (parsed.items.length === 0) {
           setItems([]);
           setCharges({ serviceCents: parsed.serviceCents, sstCents: parsed.sstCents, receiptTotalCents: parsed.totalCents ?? 0 });
-          setScanError("We could not find any items on that photo. Add them below or take a clearer photo.");
+          setScanError(
+            lines.length === 0
+              ? "The phone could not read any text on that photo. Try a straighter, brighter shot."
+              : `Read ${lines.length} text blocks but found no prices. Add the lines below or retake the photo.`,
+          );
           return;
         }
         setItems(parsed.items);
@@ -152,7 +158,19 @@ export default function ReviewReceipt() {
         <p className="review-sample">Sample receipt — take a photo in the iPhone app to read a real one.</p>
       )}
 
-      {scanError && <p className="review-scan-error" role="alert">{scanError}</p>}
+      {scanError && (
+        <div className="review-scan-error" role="alert">
+          <p>{scanError}</p>
+          {sawLines.length > 0 && (
+            <details>
+              <summary>What the phone saw</summary>
+              <ol>
+                {sawLines.map((line, index) => <li key={index}>{line}</li>)}
+              </ol>
+            </details>
+          )}
+        </div>
+      )}
 
       <div className={`review-status ${difference === 0 && items.length > 0 ? "review-status--matched" : ""}`} role="status">
         {difference === 0 && items.length > 0 ? (

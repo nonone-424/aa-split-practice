@@ -1,6 +1,14 @@
 import { Capacitor, registerPlugin } from "@capacitor/core";
 
-export type OcrLine = { text: string; confidence: number };
+export type OcrLine = {
+  text: string;
+  confidence: number;
+  /** Normalised Vision bounding box; origin is the bottom-left corner. */
+  x?: number;
+  y?: number;
+  w?: number;
+  h?: number;
+};
 
 type ReceiptOcrPlugin = {
   recognize(options: { dataUrl: string }): Promise<{ lines: OcrLine[] }>;

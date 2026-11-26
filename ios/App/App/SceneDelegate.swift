@@ -33,9 +33,14 @@ public class ReceiptOcrPlugin: CAPPlugin, CAPBridgedPlugin {
                 try handler.perform([request])
                 let lines: [[String: Any]] = (request.results ?? []).compactMap { observation in
                     guard let candidate = observation.topCandidates(1).first else { return nil }
+                    let box = observation.boundingBox
                     return [
                         "text": candidate.string,
-                        "confidence": Double(candidate.confidence)
+                        "confidence": Double(candidate.confidence),
+                        "x": Double(box.minX),
+                        "y": Double(box.minY),
+                        "w": Double(box.width),
+                        "h": Double(box.height)
                     ]
                 }
                 DispatchQueue.main.async {

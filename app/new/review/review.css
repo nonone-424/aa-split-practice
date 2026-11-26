@@ -16,6 +16,10 @@
 .review-sample { margin: 8px 0 0; font-size: 13px; line-height: 18px; color: #4a526d; }
 .review-sample--scan { color: var(--success); font-weight: 600; }
 .review-scan-error { margin: 8px 0 0; padding: 10px 12px; border-radius: 8px; background: #fdf3f1; border: 1px solid #e2b7b0; color: var(--error); font-size: 13px; line-height: 18px; }
+.review-scan-error p { margin: 0; }
+.review-scan-error details { margin-top: 8px; color: #4a526d; }
+.review-scan-error summary { cursor: pointer; font-weight: 600; }
+.review-scan-error ol { margin: 6px 0 0; padding-left: 18px; }
 .review-status { display: flex; align-items: center; gap: 12px; min-height: 48px; margin-top: 16px; padding: 12px; background: #fbefc8; color: #75500e; border-radius: 8px; font-weight: 500; font-size: 16px; }
 .review-status--matched { background: #196449; color: #fff; }
 .review-items { margin-top: 16px; }
