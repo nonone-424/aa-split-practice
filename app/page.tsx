@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
+import Link from "next/link";
 import { Button } from "../components/Button";
 import { ReceiptIllustration } from "../components/ReceiptIllustration";
 import { HomeIcon } from "../components/HomeIcons";
@@ -88,7 +89,12 @@ export default function HomePage() {
         <Button variant="text" onClick={() => setNotice("Manual bill entry will be available in the next screen.")}>
           Enter manually
         </Button>
-        {photo && <p className="selection-status" role="status">Receipt selected. Ready for review when scanning is available.</p>}
+        {photo && (
+          <>
+            <p className="selection-status" role="status">Receipt selected. Review currently uses sample data until scanning is connected.</p>
+            <Link href="/new/review" className="button button--primary">Review sample receipt</Link>
+          </>
+        )}
         {error && <p className="error-message" role="alert">{error}</p>}
         {notice && <p className="notice" role="status">{notice}</p>}
       </div>
