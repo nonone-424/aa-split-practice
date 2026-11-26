@@ -2,20 +2,30 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import { BillHeader } from "../../../components/BillHeader";
 import { Button } from "../../../components/Button";
 import { HomeIcon } from "../../../components/HomeIcons";
+import { getPayerDraft, savePayerDraft } from "../../../lib/practice-room";
 import "./payer.css";
 
 export default function PayerPage() {
+  const router = useRouter();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [qr, setQr] = useState<File | null>(null);
   const [preview, setPreview] = useState("");
   const [previewFailed, setPreviewFailed] = useState(false);
-  const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const draft = getPayerDraft();
+    if (!draft) return;
+    setName(draft.name);
+    setPhone(draft.phone);
+    setQr(draft.qr);
+  }, []);
 
   useEffect(() => {
     if (!qr) { setPreview(""); return; }
@@ -29,7 +39,6 @@ export default function PayerPage() {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
-    setNotice("");
     if (!file.type.startsWith("image/") || !file.size) {
       setError("Choose a valid image of your payment QR.");
       return;
@@ -46,7 +55,8 @@ export default function PayerPage() {
       return;
     }
     setError("");
-    setNotice("Payer details are ready. Room creation will be connected in the next screen.");
+    savePayerDraft({ name: name.trim(), phone: phone.trim(), qr });
+    router.push("/new/invite");
   }
 
   return (
@@ -78,7 +88,6 @@ export default function PayerPage() {
         <div className="payer-footer">
           {error && <p className="error-message" role="alert">{error}</p>}
           <Button type="submit">Create room</Button>
-          {notice && <p className="notice" role="status">{notice}</p>}
         </div>
       </form>
     </main>
