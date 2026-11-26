@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { BillHeader } from "../../../../components/BillHeader";
+import Link from "next/link";
 import { Button } from "../../../../components/Button";
 import { computeSplit } from "../../../../lib/bill";
 import type { Bill } from "../../../../lib/bill";
@@ -117,17 +118,18 @@ export default function DishesPage() {
           <strong key={mySubtotal} className="motion-amount">{rm(mySubtotal)}</strong>
         </div>
         {bill.settled && myShare ? (
-          <Button onClick={() => router.push(`/b/${code}/share`)}>Pay {payerName} {rm(myShare.totalCents)}</Button>
+          <Button onClick={() => router.push(`/b/${code}/share`)}>See my share · {rm(myShare.totalCents)}</Button>
         ) : (
           <>
-            <Button variant="secondary" disabled={!allClaimed} onClick={() => undefined}>
-              Waiting for {payerName} to settle
-            </Button>
-            <p className="claim-hint">
-              {allClaimed
-                ? `All dishes claimed — ${payerName} can settle the table now.`
-                : `Claim every dish to let ${payerName} settle.`}
-            </p>
+            <div className="claim-waiting" role="status">
+              <span className="claim-waiting-title">Waiting for {payerName} to settle</span>
+              <span className="claim-waiting-sub">
+                {allClaimed
+                  ? "All dishes are claimed — the table can settle now."
+                  : `${bill.items.length - claimedCount} ${bill.items.length - claimedCount === 1 ? "dish still needs" : "dishes still need"} an owner.`}
+              </span>
+            </div>
+            <Link className="claim-payer-link" href="/new/table">You paid? Settle the table</Link>
           </>
         )}
       </div>

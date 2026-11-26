@@ -227,9 +227,11 @@ await step("04 邀请：付款人入桌并认领", async () => {
 });
 
 /* ---------- 06 dishes ---------- */
-await step("06 认领：初始 0/4，按钮禁用", async () => {
-  expect((await body()).includes("0 of 4 claimed"), "初始进度不对");
-  expect(await page.getByRole("button", { name: /Waiting for/ }).isDisabled(), "未认领时按钮应该禁用");
+await step("06 认领：初始 0/4，显示等待付款人", async () => {
+  const text = await body();
+  expect(text.includes("0 of 4 claimed"), "初始进度不对");
+  expect(text.includes("Waiting for Kai to settle"), "缺少等待状态");
+  expect(text.includes("4 dishes still need an owner"), "没有提示还差几道菜");
 });
 
 await step("06 认领：勾选后进度和金额变化", async () => {
@@ -244,13 +246,15 @@ await step("06 认领：勾选后进度和金额变化", async () => {
   expect(text.includes("0 of 4 claimed"), "取消勾选后没恢复");
 });
 
-await step("06 认领：全部认领后按钮可用", async () => {
+await step("06 认领：全部认领后提示可以结算", async () => {
   for (const index of [0, 1, 2, 3]) {
     await page.locator(".claim-item").nth(index).click();
     await page.waitForTimeout(150);
   }
-  expect((await body()).includes("4 of 4 claimed"), "没有全部认领");
-  expect(!(await page.getByRole("button", { name: /Waiting for/ }).isDisabled()), "全部认领后按钮应该可用");
+  const text = await body();
+  expect(text.includes("4 of 4 claimed"), "没有全部认领");
+  expect(text.includes("All dishes are claimed"), "全部认领后没有提示可以结算");
+  expect((await page.getByRole("link", { name: /Settle the table/ }).count()) === 1, "缺少付款人入口");
   await shot("06-dishes-all-claimed");
 });
 
