@@ -26,7 +26,8 @@ export default function ReviewReceipt() {
   const [error, setError] = useState("");
   const nextId = useRef(5);
   const dialog = useRef<HTMLDialogElement>(null);
-  const difference = receiptTotal - (items.reduce((sum, item) => sum + item.cents, 0) + serviceCharge + sst + rounding);
+  const itemsTotal = items.reduce((sum, item) => sum + item.cents, 0) + serviceCharge + sst + rounding;
+  const difference = receiptTotal - itemsTotal;
 
   useEffect(() => {
     try {
@@ -80,6 +81,7 @@ export default function ReviewReceipt() {
   return (
     <main className="review-screen">
       <BillHeader backHref="/" backLabel="Back to home" title="Review receipt" description="AI scanned your receipt. Check the details." />
+      <p className="review-sample">Sample receipt — live scanning is not connected yet.</p>
 
       <div className={`review-status ${difference === 0 ? "review-status--matched" : ""}`} role="status">
         {difference === 0 ? (
@@ -87,7 +89,14 @@ export default function ReviewReceipt() {
         ) : (
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3 2 21h20L12 3Z" /><path d="M12 9v4m0 4h.01" /></svg>
         )}
-        {difference === 0 ? "Receipt total matches" : `RM ${money(Math.abs(difference))} difference`}
+        <span className="review-status-text">
+          {difference === 0 ? "Receipt total matches" : `RM ${money(Math.abs(difference))} difference`}
+          <small>
+            {difference === 0
+              ? `Items and charges add up to RM ${money(receiptTotal)}.`
+              : `Items add up to RM ${money(itemsTotal)}, but the receipt says RM ${money(receiptTotal)}. Add the missing line or fix a price.`}
+          </small>
+        </span>
       </div>
 
       <section className="review-items" aria-label="Receipt items">

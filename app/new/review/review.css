@@ -11,6 +11,9 @@
   font-size: 16px;
   line-height: 24px;
 }
+.review-status-text { display: grid; gap: 2px; }
+.review-status-text small { font-size: 13px; line-height: 18px; font-weight: 400; }
+.review-sample { margin: 8px 0 0; font-size: 13px; line-height: 18px; color: #4a526d; }
 .review-status { display: flex; align-items: center; gap: 12px; min-height: 48px; margin-top: 16px; padding: 12px; background: #fbefc8; color: #75500e; border-radius: 8px; font-weight: 500; font-size: 16px; }
 .review-status--matched { background: #196449; color: #fff; }
 .review-items { margin-top: 16px; }
