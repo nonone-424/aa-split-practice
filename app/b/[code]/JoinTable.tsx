@@ -39,7 +39,7 @@ export function JoinTable({ code }: { code: string }) {
   return (
     <main className="join-screen">
       <BillHeader backHref="/" backLabel="Back to home" navigationTitle={`Room ${code}`} title="Join the table" description={`${payer} invited you to split a bill.`} />
-      <Image className="join-artwork" src="/join-cups.jpg" alt="" width={490} height={198} unoptimized preload />
+      <Image className="join-artwork" src="/join-cups-full.png" alt="" width={465} height={245} unoptimized preload />
       <form className="join-form" onSubmit={join}>
         <label className="join-name">
           <span>Your name</span>
