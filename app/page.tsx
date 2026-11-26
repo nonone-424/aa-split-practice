@@ -92,7 +92,9 @@ export default function HomePage() {
         {photo && (
           <>
             <p className="selection-status" role="status">Receipt selected. Review currently uses sample data until scanning is connected.</p>
-            <Link href="/new/review" className="button button--primary">Review sample receipt</Link>
+            <Link href="/new/review" className="button button--primary" onClick={() => {
+              try { sessionStorage.removeItem("tablesplit.review-items"); } catch {}
+            }}>Review sample receipt</Link>
           </>
         )}
         {error && <p className="error-message" role="alert">{error}</p>}

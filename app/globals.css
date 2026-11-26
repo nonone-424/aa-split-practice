@@ -98,6 +98,13 @@ body {
 .error-message { color: var(--error); }
 .notice { color: var(--ink); text-align: center; }
 
+.bill-navigation { position: relative; display: flex; align-items: center; justify-content: center; height: 44px; flex-shrink: 0; font-size: 16px; font-weight: 600; }
+.bill-back { position: absolute; left: -12px; top: 0; width: 44px; height: 44px; display: grid; place-items: center; color: var(--blue); }
+.bill-heading { margin-top: 24px; }
+.bill-heading h1 { margin: 0; color: var(--blue); font-size: 32px; line-height: 40px; font-weight: 700; }
+.bill-heading p { margin: 8px 0 0; font-weight: 400; color: var(--ink); line-height: 24px; font-size: 16px; }
+.bill-back:focus-visible { outline: 3px solid #f3ad21; outline-offset: -3px; border-radius: 8px; }
+
 @media (min-width: 376px) {
   body { background: #f0f0f0; }
 }

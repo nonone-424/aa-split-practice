@@ -11,11 +11,6 @@
   font-size: 16px;
   line-height: 24px;
 }
-.review-navigation { position: relative; display: flex; align-items: center; justify-content: center; height: 44px; flex-shrink: 0; font-size: 16px; font-weight: 600; }
-.review-back { position: absolute; left: -12px; top: 0; width: 44px; height: 44px; display: grid; place-items: center; color: var(--blue); }
-.review-heading { margin-top: 24px; }
-.review-heading h1 { margin: 0; color: var(--blue); font-size: 32px; line-height: 40px; font-weight: 700; }
-.review-heading p { margin: 8px 0 0; font-weight: 400; color: var(--ink); line-height: 24px; font-size: 16px; }
 .review-status { display: flex; align-items: center; gap: 12px; min-height: 48px; margin-top: 16px; padding: 12px; background: #fbefc8; color: #75500e; border-radius: 8px; font-weight: 500; font-size: 16px; }
 .review-status--matched { background: #196449; color: #fff; }
 .review-items { margin-top: 16px; }
@@ -30,7 +25,7 @@
 .review-total strong { color: var(--blue); font-weight: 600; font-variant-numeric: tabular-nums; }
 .review-footer { margin-top: auto; padding-top: 32px; }
 .review-footer .notice { margin-top: 8px; }
-.review-back:focus-visible, .review-edit:focus-visible { outline: 3px solid #f3ad21; outline-offset: -3px; border-radius: 8px; }
+.review-edit:focus-visible { outline: 3px solid #f3ad21; outline-offset: -3px; border-radius: 8px; }
 .receipt-editor { width: min(327px, calc(100% - 48px)); margin: auto; padding: 24px; color: var(--ink); background: var(--paper); border-radius: 12px; border: 1px solid #d9dce4; }
 .receipt-editor::backdrop { background: #111a3c66; }
 .receipt-editor form { display: grid; gap: 16px; }

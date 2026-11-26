@@ -1,0 +1,35 @@
+.payer-screen {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 375px;
+  min-height: max(778px, 100dvh);
+  margin: 0 auto;
+  padding: var(--app-top-inset) 24px calc(max(34px, env(safe-area-inset-bottom, 0px)) + 16px);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 24px;
+}
+.payer-screen .bill-heading p { color: #4a526d; }
+.payer-form { display: flex; flex-direction: column; flex: 1; margin-top: 40px; }
+.payer-field { display: grid; gap: 8px; font-weight: 600; }
+.payer-field + .payer-field { margin-top: 32px; }
+.payer-field input {
+  width: 100%;
+  min-height: 48px;
+  border: 1px solid #778098;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 400;
+  padding: 11px 16px;
+}
+.payer-field input::placeholder { color: var(--ink); opacity: 1; }
+.payer-qr { margin-top: 32px; }
+.payer-qr h2 { margin: 0 0 16px; font-size: 16px; line-height: 24px; font-weight: 600; }
+.payer-upload { width: 100%; min-height: 112px; border: 1px dashed #778098; border-radius: 12px; background: #fff; color: var(--blue); display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 12px; padding: 12px; font-size: 16px; line-height: 24px; font-weight: 600; cursor: pointer; overflow-wrap: anywhere; }
+.payer-upload img { max-width: 72px; max-height: 72px; object-fit: contain; }
+.payer-field input:focus-visible, .payer-upload:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.payer-footer { display: grid; gap: 8px; margin-top: auto; padding-top: 24px; }
