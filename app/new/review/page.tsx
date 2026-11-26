@@ -8,7 +8,7 @@ import { Button } from "../../../components/Button";
 import { BillHeader } from "../../../components/BillHeader";
 import type { BillItem } from "../../../lib/bill";
 import { money } from "../../../lib/money";
-import { applyReviewItems, PRACTICE_ROOM_CODE, SAMPLE_RECEIPT } from "../../../lib/practice-room";
+import { applyReviewItems, PRACTICE_ROOM_CODE, SAMPLE_RECEIPT, UNSCANNED_ITEM_ID } from "../../../lib/practice-room";
 import "./review.css";
 
 type ReceiptItem = BillItem;
@@ -70,8 +70,13 @@ export default function ReviewReceipt() {
     } catch {
       // Navigation still works in browsers that disable session storage.
     }
-    // A mismatch is a warning, not a gate: the gap rides on the payer's share.
-    applyReviewItems(items, PRACTICE_ROOM_CODE, difference);
+    // A mismatch is a warning, not a gate. A shortfall becomes a real line that
+    // the payer owns, so service charge and SST are still shared by what people
+    // actually ate; an over-count is a discount on the payer's share.
+    const billed = difference > 0
+      ? [...items, { id: UNSCANNED_ITEM_ID, name: "Unscanned line", cents: difference }]
+      : items;
+    applyReviewItems(billed, PRACTICE_ROOM_CODE, difference < 0 ? difference : 0);
     router.push("/new/payer");
   }
 
@@ -91,7 +96,9 @@ export default function ReviewReceipt() {
           <small>
             {difference === 0
               ? `Items and charges add up to RM ${money(receiptTotal)}.`
-              : `Items add up to RM ${money(itemsTotal)}, the receipt says RM ${money(receiptTotal)}. You can still continue — the ${money(Math.abs(difference))} goes on the payer’s share.`}
+              : difference > 0
+                ? `Items add up to RM ${money(itemsTotal)}, the receipt says RM ${money(receiptTotal)}. Continue keeps a ${money(difference)} “Unscanned line” on the payer’s share.`
+                : `Items add up to RM ${money(itemsTotal)}, more than the receipt total RM ${money(receiptTotal)}. Continue takes ${money(Math.abs(difference))} off the payer’s share.`}
           </small>
         </span>
       </div>

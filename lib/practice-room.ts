@@ -2,6 +2,9 @@ import type { Bill, BillItem, Member } from "./bill";
 
 export const PRACTICE_ROOM_CODE = "K7M4";
 
+/** Line used when the scanned items do not add up to the receipt total. */
+export const UNSCANNED_ITEM_ID = "unscanned-line";
+
 export const MEMBER_COLOURS = [
   { label: "Blue", value: "#2948B8" },
   { label: "Rust", value: "#9B5130" },
@@ -113,6 +116,11 @@ export function addMember(bill: Bill, name: string, colour: string): Member {
   }
   const member: Member = { id: newMemberId(), name: trimmed, colour, claims: [], paid: false };
   bill.members.push(member);
+  // Whatever the receipt shows but the scanner missed belongs to whoever paid.
+  const gapLine = bill.items.find(item => item.id === UNSCANNED_ITEM_ID);
+  if (gapLine && trimmed.toLowerCase() === bill.payer.name.trim().toLowerCase() && !member.claims.includes(gapLine.id)) {
+    member.claims.push(gapLine.id);
+  }
   return member;
 }
 

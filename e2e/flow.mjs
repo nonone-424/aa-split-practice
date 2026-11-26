@@ -152,7 +152,7 @@ await step("02 核对：显示差额但不拦 Continue", async () => {
   await page.goto(`${BASE}/new/review`, { waitUntil: "networkidle" });
   const text = await body();
   expect(text.includes("RM 4.00 difference"), "初始差额不对");
-  expect(text.includes("goes on the payer"), "差额没有说明去处");
+  expect(text.includes("Unscanned line"), "差额没有说明会变成哪一行");
   expect(!(await page.getByRole("button", { name: "Continue" }).isDisabled()), "Continue 不应该被禁用");
   await shot("02-review-difference");
 });
@@ -495,8 +495,10 @@ await step("边界：差额存在也能继续，差额记到垫付人", async ()
   await page.waitForTimeout(500);
   expect(page.url().includes("/new/payer"), "差额存在时没能继续");
   const bill = await page.evaluate(() => JSON.parse(localStorage.getItem("tablesplit.bill-K7M4")));
-  expect(bill.roundingCents === 400, `差额没有记到账单：${bill.roundingCents}`);
-  expect(bill.items.length === 3, `菜品数量不对：${bill.items?.length}`);
+  expect(bill.roundingCents === 0, `不应该再用 rounding 兜差额：${bill.roundingCents}`);
+  expect(bill.items.length === 4, `差额没有变成一行：${bill.items?.length}`);
+  const gap = bill.items.find(item => item.id === "unscanned-line");
+  expect(gap && gap.cents === 400, `差额行金额不对：${JSON.stringify(gap)}`);
 });
 
 await step("边界：刷新后账单数据还在", async () => {
