@@ -1,5 +1,62 @@
 import UIKit
 import Capacitor
+import Vision
+
+/// Reads the printed text on a receipt with the on-device Vision framework.
+/// Everything stays on the phone: no network, no API key.
+@objc(ReceiptOcrPlugin)
+public class ReceiptOcrPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "ReceiptOcrPlugin"
+    public let jsName = "ReceiptOcr"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "recognize", returnType: CAPPluginReturnPromise)
+    ]
+
+    @objc func recognize(_ call: CAPPluginCall) {
+        guard let dataUrl = call.getString("dataUrl"),
+              let comma = dataUrl.firstIndex(of: ","),
+              let data = Data(base64Encoded: String(dataUrl[dataUrl.index(after: comma)...])),
+              let image = UIImage(data: data),
+              let cgImage = image.cgImage else {
+            call.reject("Could not read that photo")
+            return
+        }
+
+        DispatchQueue.global(qos: .userInitiated).async {
+            let request = VNRecognizeTextRequest()
+            request.recognitionLevel = .accurate
+            request.usesLanguageCorrection = true
+            request.recognitionLanguages = ["en-US", "ms-MY"]
+            let handler = VNImageRequestHandler(cgImage: cgImage, options: [:])
+            do {
+                try handler.perform([request])
+                let lines: [[String: Any]] = (request.results ?? []).compactMap { observation in
+                    guard let candidate = observation.topCandidates(1).first else { return nil }
+                    return [
+                        "text": candidate.string,
+                        "confidence": Double(candidate.confidence)
+                    ]
+                }
+                DispatchQueue.main.async {
+                    call.resolve(["lines": lines])
+                }
+            } catch {
+                DispatchQueue.main.async {
+                    call.reject("Text recognition failed", nil, error)
+                }
+            }
+        }
+    }
+}
+
+/// The bridge is created in code, so register the local plugin here instead of
+/// shipping it as a separate npm package.
+class ReceiptBridgeViewController: CAPBridgeViewController {
+    override open func capacitorDidLoad() {
+        bridge?.registerPluginInstance(ReceiptOcrPlugin())
+    }
+}
+
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
 
@@ -7,7 +64,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         guard let windowScene = scene as? UIWindowScene else { return }
 
         window = UIWindow(windowScene: windowScene)
-        window?.rootViewController = CAPBridgeViewController()
+        window?.rootViewController = ReceiptBridgeViewController()
         window?.makeKeyAndVisible()
 
         SceneDelegateProxy.shared.scene(scene, willConnectTo: session, options: connectionOptions)

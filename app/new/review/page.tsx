@@ -8,40 +8,97 @@ import { Button } from "../../../components/Button";
 import { BillHeader } from "../../../components/BillHeader";
 import type { BillItem } from "../../../lib/bill";
 import { money } from "../../../lib/money";
+import { canReadReceipts, readReceiptLines } from "../../../lib/receipt-ocr";
+import { parseReceipt } from "../../../lib/receipt-parse";
+import { takePendingReceipt } from "../../../lib/pending-photo";
 import { applyReviewItems, PRACTICE_ROOM_CODE, SAMPLE_RECEIPT, UNSCANNED_ITEM_ID } from "../../../lib/practice-room";
 import "./review.css";
 
 type ReceiptItem = BillItem;
+type Charges = { serviceCents: number; sstCents: number; receiptTotalCents: number };
 
-const sampleItems: ReceiptItem[] = SAMPLE_RECEIPT.items;
-const { serviceCents: serviceCharge, sstCents: sst, roundingCents: rounding, receiptTotalCents: receiptTotal } = SAMPLE_RECEIPT;
+const SAMPLE_CHARGES: Charges = {
+  serviceCents: SAMPLE_RECEIPT.serviceCents,
+  sstCents: SAMPLE_RECEIPT.sstCents,
+  receiptTotalCents: SAMPLE_RECEIPT.receiptTotalCents,
+};
 
 export default function ReviewReceipt() {
   const router = useRouter();
-  const [items, setItems] = useState(sampleItems);
+  const [items, setItems] = useState<ReceiptItem[]>(SAMPLE_RECEIPT.items);
+  const [charges, setCharges] = useState<Charges>(SAMPLE_CHARGES);
+  const [source, setSource] = useState<"sample" | "scan">("sample");
+  const [reading, setReading] = useState(false);
+  const [scanError, setScanError] = useState("");
   const [editing, setEditing] = useState<ReceiptItem | null>(null);
   const [name, setName] = useState("");
   const [price, setPrice] = useState("");
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
-  const nextId = useRef(5);
+  const nextId = useRef(SAMPLE_RECEIPT.items.length + 5);
   const dialog = useRef<HTMLDialogElement>(null);
-  const itemsTotal = items.reduce((sum, item) => sum + item.cents, 0) + serviceCharge + sst + rounding;
-  const difference = receiptTotal - itemsTotal;
+
+  const rounding = 0;
+  const itemsTotal = items.reduce((sum, item) => sum + item.cents, 0) + charges.serviceCents + charges.sstCents + rounding;
+  const difference = charges.receiptTotalCents - itemsTotal;
 
   useEffect(() => {
+    const draft = readDraft();
+    if (draft) {
+      setItems(draft);
+      nextId.current = draft.reduce((max, item) => Math.max(max, Number(item.id.replace(/\D/g, "")) || 0), 0) + 1;
+      return;
+    }
+    const pending = takePendingReceipt();
+    if (!pending) return;
+    if (!canReadReceipts()) {
+      setScanError("Reading a photo works in the iPhone app. This preview keeps the sample receipt.");
+      return;
+    }
+    let active = true;
+    setReading(true);
+    (async () => {
+      try {
+        const lines = await readReceiptLines(pending.dataUrl);
+        const parsed = parseReceipt(lines.map(line => line.text));
+        if (!active) return;
+        if (parsed.items.length === 0) {
+          setItems([]);
+          setCharges({ serviceCents: parsed.serviceCents, sstCents: parsed.sstCents, receiptTotalCents: parsed.totalCents ?? 0 });
+          setScanError("We could not find any items on that photo. Add them below or take a clearer photo.");
+          return;
+        }
+        setItems(parsed.items);
+        setCharges({
+          serviceCents: parsed.serviceCents,
+          sstCents: parsed.sstCents,
+          receiptTotalCents: parsed.totalCents ?? 0,
+        });
+        setSource("scan");
+        nextId.current = parsed.items.length + 1;
+      } catch {
+        if (active) setScanError("Something went wrong while reading the photo. You can add the items manually.");
+      } finally {
+        if (active) setReading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  function readDraft(): ReceiptItem[] | null {
     try {
       const saved = sessionStorage.getItem("tablesplit.review-items");
-      if (!saved) return;
-      const draft: ReceiptItem[] = JSON.parse(saved);
-      if (!Array.isArray(draft) || !draft.every(item => typeof item.id === "string" && typeof item.name === "string" && Number.isSafeInteger(item.cents) && item.cents >= 0)) return;
-      setItems(draft);
-      const highest = draft.reduce((max, item) => Math.max(max, Number(item.id.replace(/\D/g, "")) || 0), 0);
-      nextId.current = highest + 1;
+      if (!saved) return null;
+      const draft = JSON.parse(saved) as ReceiptItem[];
+      if (!Array.isArray(draft)) return null;
+      if (!draft.every(item => typeof item.id === "string" && typeof item.name === "string" && Number.isSafeInteger(item.cents) && item.cents >= 0)) return null;
+      return draft;
     } catch {
-      // The sample receipt remains available if storage is unavailable.
+      return null;
     }
-  }, []);
+  }
 
   function openEditor(item?: ReceiptItem) {
     setEditing(item ?? null);
@@ -65,40 +122,58 @@ export default function ReviewReceipt() {
   }
 
   function continueReview() {
+    if (items.length === 0) {
+      setNotice("Add at least one item before continuing.");
+      return;
+    }
     try {
       sessionStorage.setItem("tablesplit.review-items", JSON.stringify(items));
     } catch {
       // Navigation still works in browsers that disable session storage.
     }
-    // A mismatch is a warning, not a gate. A shortfall becomes a real line that
-    // the payer owns, so service charge and SST are still shared by what people
-    // actually ate; an over-count is a discount on the payer's share.
+    // A shortfall becomes a real line that the payer owns; an over-count is a
+    // discount on the payer's share.
     const billed = difference > 0
       ? [...items, { id: UNSCANNED_ITEM_ID, name: "Unscanned line", cents: difference }]
       : items;
-    applyReviewItems(billed, PRACTICE_ROOM_CODE, difference < 0 ? difference : 0);
+    applyReviewItems(billed, PRACTICE_ROOM_CODE, difference < 0 ? difference : 0, charges);
     router.push("/new/payer");
   }
 
   return (
     <main className="review-screen">
-      <BillHeader backHref="/" backLabel="Back to home" title="Review receipt" description="AI scanned your receipt. Check the details." />
-      <p className="review-sample">Sample receipt — live scanning is not connected yet.</p>
+      <BillHeader backHref="/" backLabel="Back to home" title="Review receipt" description="Check the items before you split." />
 
-      <div className={`review-status ${difference === 0 ? "review-status--matched" : ""}`} role="status">
-        {difference === 0 ? (
+      {reading ? (
+        <p className="review-sample">Reading your photo — this happens on the phone, no upload.</p>
+      ) : source === "scan" ? (
+        <p className="review-sample review-sample--scan">Read from your photo. Fix anything that looks wrong.</p>
+      ) : (
+        <p className="review-sample">Sample receipt — take a photo in the iPhone app to read a real one.</p>
+      )}
+
+      {scanError && <p className="review-scan-error" role="alert">{scanError}</p>}
+
+      <div className={`review-status ${difference === 0 && items.length > 0 ? "review-status--matched" : ""}`} role="status">
+        {difference === 0 && items.length > 0 ? (
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg>
         ) : (
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3 2 21h20L12 3Z" /><path d="M12 9v4m0 4h.01" /></svg>
         )}
         <span className="review-status-text">
-          {difference === 0 ? "Receipt total matches" : `RM ${money(Math.abs(difference))} difference`}
+          {items.length === 0
+            ? "No items yet"
+            : difference === 0
+              ? "Receipt total matches"
+              : `RM ${money(Math.abs(difference))} difference`}
           <small>
-            {difference === 0
-              ? `Items and charges add up to RM ${money(receiptTotal)}.`
-              : difference > 0
-                ? `Items add up to RM ${money(itemsTotal)}, the receipt says RM ${money(receiptTotal)}. Continue keeps a ${money(difference)} “Unscanned line” on the payer’s share.`
-                : `Items add up to RM ${money(itemsTotal)}, more than the receipt total RM ${money(receiptTotal)}. Continue takes ${money(Math.abs(difference))} off the payer’s share.`}
+            {items.length === 0
+              ? "Add the lines from your receipt below."
+              : difference === 0
+                ? `Items and charges add up to RM ${money(charges.receiptTotalCents)}.`
+                : difference > 0
+                  ? `Items add up to RM ${money(itemsTotal)}, the receipt says RM ${money(charges.receiptTotalCents)}. Continue keeps a ${money(difference)} “Unscanned line” on the payer’s share.`
+                  : `Items add up to RM ${money(itemsTotal)}, more than the receipt total RM ${money(charges.receiptTotalCents)}. Continue takes ${money(Math.abs(difference))} off the payer’s share.`}
           </small>
         </span>
       </div>
@@ -117,19 +192,19 @@ export default function ReviewReceipt() {
       </section>
 
       <dl className="review-charges">
-        <div><dt>Service charge</dt><dd>{money(serviceCharge)}</dd></div>
-        <div><dt>SST</dt><dd>{money(sst)}</dd></div>
+        <div><dt>Service charge</dt><dd>{money(charges.serviceCents)}</dd></div>
+        <div><dt>SST</dt><dd>{money(charges.sstCents)}</dd></div>
         <div><dt>Rounding</dt><dd>{money(rounding)}</dd></div>
       </dl>
 
-      <div className="review-total"><span>Receipt total</span><strong>RM {money(receiptTotal)}</strong></div>
+      <div className="review-total"><span>Receipt total</span><strong>RM {money(charges.receiptTotalCents)}</strong></div>
       <div className="review-footer">
-        {difference !== 0 && (
+        {difference !== 0 && items.length > 0 && (
           <p className="review-fallback">
             Wrong photo? <Link href="/new/retry">Take another photo</Link> or <Link href="/new/manual">enter the bill manually</Link>.
           </p>
         )}
-        <Button onClick={continueReview}>Continue</Button>
+        <Button onClick={continueReview} disabled={reading || items.length === 0}>Continue</Button>
         {notice && <p className="notice" role="status">{notice}</p>}
       </div>
 

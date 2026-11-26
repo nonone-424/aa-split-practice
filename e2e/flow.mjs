@@ -132,10 +132,12 @@ await step("01 首页：三个入口都在", async () => {
   expect(text.includes("Enter manually"), "缺少 Enter manually");
 });
 
-await step("01 首页：选图后出现预览和 Review 入口", async () => {
+await step("01 首页：选图后出现读取入口", async () => {
   await page.locator('input[type="file"]').first().setInputFiles(receiptPath);
   await page.waitForTimeout(500);
-  expect((await body()).includes("Review sample receipt"), "选图后没有出现 Review 入口");
+  const text = await body();
+  expect(text.includes("Read this receipt"), "选图后没有出现读取入口");
+  expect(text.includes("reading the lines next") || text.includes("needs the iPhone app"), "缺少扫描状态说明");
   await shot("01-home-photo");
 });
 

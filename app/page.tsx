@@ -3,12 +3,17 @@
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Button } from "../components/Button";
 import { ReceiptIllustration } from "../components/ReceiptIllustration";
 import { HomeIcon } from "../components/HomeIcons";
 import { isNativeApp, nativePhoto } from "../lib/native-photo";
+import { fileToDataUrl } from "../lib/practice-room";
+import { setPendingReceipt } from "../lib/pending-photo";
+import { canReadReceipts } from "../lib/receipt-ocr";
 
 export default function HomePage() {
+  const router = useRouter();
   const cameraInput = useRef<HTMLInputElement>(null);
   const galleryInput = useRef<HTMLInputElement>(null);
   const [photo, setPhoto] = useState<File | null>(null);
@@ -58,6 +63,19 @@ export default function HomePage() {
     catch { setError("Could not open your camera or photos. Check permissions in Settings."); }
   }
 
+  async function review() {
+    if (!photo) return;
+    try {
+      const dataUrl = await fileToDataUrl(photo);
+      setPendingReceipt({ dataUrl, name: photo.name });
+    } catch {
+      setError("That photo could not be read. Try another one.");
+      return;
+    }
+    try { sessionStorage.removeItem("tablesplit.review-items"); } catch {}
+    router.push("/new/review");
+  }
+
   function clearPhoto() {
     setPhoto(null);
     setError("");
@@ -103,10 +121,10 @@ export default function HomePage() {
         <Link href="/new/manual" className="button button--text">Enter manually</Link>
         {photo && (
           <>
-            <p className="selection-status" role="status">Receipt selected. Review currently uses sample data until scanning is connected.</p>
-            <Link href="/new/review" className="button button--primary" onClick={() => {
-              try { sessionStorage.removeItem("tablesplit.review-items"); } catch {}
-            }}>Review sample receipt</Link>
+            <p className="selection-status" role="status">
+              {canReadReceipts() ? "Receipt selected — reading the lines next." : "Receipt selected. Reading photos needs the iPhone app."}
+            </p>
+            <Button onClick={() => void review()}>Read this receipt</Button>
           </>
         )}
         {error && <p className="error-message" role="alert">{error}</p>}
