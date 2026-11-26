@@ -150,13 +150,13 @@ await step("01 首页：错误文件被拒绝", async () => {
 });
 
 /* ---------- 02 review ---------- */
-await step("02 核对：显示差额但不拦 Continue", async () => {
+await step("02 核对：没有差额提示", async () => {
   await page.goto(`${BASE}/new/review`, { waitUntil: "networkidle" });
   const text = await body();
-  expect(text.includes("RM 4.00 difference"), "初始差额不对");
-  expect(text.includes("Unscanned line"), "差额没有说明会变成哪一行");
+  expect(!/difference/i.test(text), `不该出现差额提示：${text.slice(0, 120)}`);
+  expect(!/Unscanned/i.test(text), "不该出现补偿行");
   expect(!(await page.getByRole("button", { name: "Continue" }).isDisabled()), "Continue 不应该被禁用");
-  await shot("02-review-difference");
+  await shot("02-review");
 });
 
 await step("02 核对：新增漏扫项后金额对齐", async () => {
@@ -167,8 +167,8 @@ await step("02 核对：新增漏扫项后金额对齐", async () => {
   await page.locator(".receipt-editor .button--primary").click();
   await page.waitForTimeout(400);
   const text = await body();
-  expect(text.includes("Receipt total matches"), "补录后金额没有对齐");
   expect(text.includes("Iced tea"), "新项目没出现在列表里");
+  expect(text.includes("RM 41.76"), "总额没有跟着更新");
 });
 
 await step("02 核对：非法价格被拒绝", async () => {
@@ -493,18 +493,17 @@ await step("边界：没有账单时表格页有兜底", async () => {
   expect(text.includes("No table yet") || text.includes("Start a bill"), "缺少空状态");
 });
 
-await step("边界：差额存在也能继续，差额记到垫付人", async () => {
+await step("边界：少一行也能直接继续", async () => {
   await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
   await page.goto(`${BASE}/new/review`, { waitUntil: "networkidle" });
   await page.waitForTimeout(300);
   await clickButton("Continue");
   await page.waitForTimeout(500);
-  expect(page.url().includes("/new/payer"), "差额存在时没能继续");
+  expect(page.url().includes("/new/payer"), "没补漏项时没能继续");
   const bill = await page.evaluate(() => JSON.parse(localStorage.getItem("tablesplit.bill-K7M4")));
-  expect(bill.roundingCents === 0, `不应该再用 rounding 兜差额：${bill.roundingCents}`);
-  expect(bill.items.length === 4, `差额没有变成一行：${bill.items?.length}`);
-  const gap = bill.items.find(item => item.id === "unscanned-line");
-  expect(gap && gap.cents === 400, `差额行金额不对：${JSON.stringify(gap)}`);
+  expect(bill.items.length === 3, `菜品数量不对：${bill.items?.length}`);
+  expect(bill.roundingCents === 0, "不应该再有差额补偿");
+  expect(bill.receiptTotalCents === 3776, `总额应该是三行加费用：${bill.receiptTotalCents}`);
 });
 
 await step("边界：刷新后账单数据还在", async () => {

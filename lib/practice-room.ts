@@ -163,16 +163,18 @@ export function markPaid(bill: Bill, memberId: string, paid: boolean): Bill {
 export function applyReviewItems(
   items: BillItem[],
   code = PRACTICE_ROOM_CODE,
-  roundingCents = 0,
-  charges?: { serviceCents?: number; sstCents?: number; receiptTotalCents?: number },
+  charges?: { serviceCents?: number; sstCents?: number },
 ): Bill {
   const existing = loadBill(code);
+  const serviceCents = charges?.serviceCents ?? SAMPLE_RECEIPT.serviceCents;
+  const sstCents = charges?.sstCents ?? SAMPLE_RECEIPT.sstCents;
   const base = {
     ...createBill(items, code),
-    roundingCents,
-    serviceCents: charges?.serviceCents ?? SAMPLE_RECEIPT.serviceCents,
-    sstCents: charges?.sstCents ?? SAMPLE_RECEIPT.sstCents,
-    receiptTotalCents: charges?.receiptTotalCents ?? SAMPLE_RECEIPT.receiptTotalCents,
+    roundingCents: 0,
+    serviceCents,
+    sstCents,
+    // The bill is exactly what the scanned lines add up to.
+    receiptTotalCents: items.reduce((sum, item) => sum + item.cents, 0) + serviceCents + sstCents,
   };
   if (!existing) {
     saveBill(base);

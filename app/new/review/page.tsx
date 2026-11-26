@@ -11,7 +11,7 @@ import { money } from "../../../lib/money";
 import { canReadReceipts, readReceiptLines } from "../../../lib/receipt-ocr";
 import { parseReceipt, rowsFromLines } from "../../../lib/receipt-parse";
 import { takePendingReceipt } from "../../../lib/pending-photo";
-import { applyReviewItems, PRACTICE_ROOM_CODE, SAMPLE_RECEIPT, UNSCANNED_ITEM_ID } from "../../../lib/practice-room";
+import { applyReviewItems, PRACTICE_ROOM_CODE, SAMPLE_RECEIPT } from "../../../lib/practice-room";
 import "./review.css";
 
 type ReceiptItem = BillItem;
@@ -39,9 +39,8 @@ export default function ReviewReceipt() {
   const nextId = useRef(SAMPLE_RECEIPT.items.length + 5);
   const dialog = useRef<HTMLDialogElement>(null);
 
-  const rounding = 0;
-  const itemsTotal = items.reduce((sum, item) => sum + item.cents, 0) + charges.serviceCents + charges.sstCents + rounding;
-  const difference = charges.receiptTotalCents - itemsTotal;
+  const itemsTotal = items.reduce((sum, item) => sum + item.cents, 0);
+  const totalCents = itemsTotal + charges.serviceCents + charges.sstCents;
 
   useEffect(() => {
     const draft = readDraft();
@@ -137,12 +136,7 @@ export default function ReviewReceipt() {
     } catch {
       // Navigation still works in browsers that disable session storage.
     }
-    // A shortfall becomes a real line that the payer owns; an over-count is a
-    // discount on the payer's share.
-    const billed = difference > 0
-      ? [...items, { id: UNSCANNED_ITEM_ID, name: "Unscanned line", cents: difference }]
-      : items;
-    applyReviewItems(billed, PRACTICE_ROOM_CODE, difference < 0 ? difference : 0, charges);
+    applyReviewItems(items, PRACTICE_ROOM_CODE, charges);
     router.push("/new/payer");
   }
 
@@ -172,30 +166,6 @@ export default function ReviewReceipt() {
         </div>
       )}
 
-      <div className={`review-status ${difference === 0 && items.length > 0 ? "review-status--matched" : ""}`} role="status">
-        {difference === 0 && items.length > 0 ? (
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg>
-        ) : (
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3 2 21h20L12 3Z" /><path d="M12 9v4m0 4h.01" /></svg>
-        )}
-        <span className="review-status-text">
-          {items.length === 0
-            ? "No items yet"
-            : difference === 0
-              ? "Receipt total matches"
-              : `RM ${money(Math.abs(difference))} difference`}
-          <small>
-            {items.length === 0
-              ? "Add the lines from your receipt below."
-              : difference === 0
-                ? `Items and charges add up to RM ${money(charges.receiptTotalCents)}.`
-                : difference > 0
-                  ? `Items add up to RM ${money(itemsTotal)}, the receipt says RM ${money(charges.receiptTotalCents)}. Continue keeps a ${money(difference)} “Unscanned line” on the payer’s share.`
-                  : `Items add up to RM ${money(itemsTotal)}, more than the receipt total RM ${money(charges.receiptTotalCents)}. Continue takes ${money(Math.abs(difference))} off the payer’s share.`}
-          </small>
-        </span>
-      </div>
-
       <section className="review-items" aria-label="Receipt items">
         {items.map(item => (
           <div className="review-item" key={item.id}>
@@ -212,16 +182,14 @@ export default function ReviewReceipt() {
       <dl className="review-charges">
         <div><dt>Service charge</dt><dd>{money(charges.serviceCents)}</dd></div>
         <div><dt>SST</dt><dd>{money(charges.sstCents)}</dd></div>
-        <div><dt>Rounding</dt><dd>{money(rounding)}</dd></div>
+
       </dl>
 
-      <div className="review-total"><span>Receipt total</span><strong>RM {money(charges.receiptTotalCents)}</strong></div>
+      <div className="review-total"><span>Total</span><strong>RM {money(totalCents)}</strong></div>
       <div className="review-footer">
-        {difference !== 0 && items.length > 0 && (
-          <p className="review-fallback">
-            Wrong photo? <Link href="/new/retry">Take another photo</Link> or <Link href="/new/manual">enter the bill manually</Link>.
-          </p>
-        )}
+        <p className="review-fallback">
+          Wrong photo? <Link href="/new/retry">Take another photo</Link> or <Link href="/new/manual">enter the bill manually</Link>.
+        </p>
         <Button onClick={continueReview} disabled={reading || items.length === 0}>Continue</Button>
         {notice && <p className="notice" role="status">{notice}</p>}
       </div>
