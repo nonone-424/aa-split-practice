@@ -1,0 +1,33 @@
+.manual-screen {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 375px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: var(--app-top-inset) 24px calc(max(16px, env(safe-area-inset-bottom, 0px)) + 16px);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 24px;
+}
+.manual-screen .bill-heading p { color: #4a526d; }
+.manual-form { display: flex; flex-direction: column; flex: 1; margin-top: 40px; }
+.manual-field { display: grid; gap: 8px; font-weight: 600; }
+.manual-field input {
+  width: 100%;
+  min-height: 56px;
+  border: 1px solid #778098;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 600;
+  padding: 11px 16px;
+  font-variant-numeric: tabular-nums;
+}
+.manual-field input:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.manual-preview { margin: 16px 0 0; padding: 12px 16px; border-radius: 8px; background: var(--selected); color: #4a526d; font-size: 14px; line-height: 20px; }
+.manual-footer { display: grid; gap: 8px; margin-top: auto; padding-top: 32px; }

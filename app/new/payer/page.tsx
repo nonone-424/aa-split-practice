@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { BillHeader } from "../../../components/BillHeader";
 import { Button } from "../../../components/Button";
 import { HomeIcon } from "../../../components/HomeIcons";
-import { getPayerDraft, savePayerDraft } from "../../../lib/practice-room";
+import { fileToDataUrl, loadBill, PRACTICE_ROOM_CODE, updateBill } from "../../../lib/practice-room";
 import "./payer.css";
 
 export default function PayerPage() {
@@ -14,17 +14,21 @@ export default function PayerPage() {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [qr, setQr] = useState<File | null>(null);
+  const [existingQr, setExistingQr] = useState("");
   const [preview, setPreview] = useState("");
   const [previewFailed, setPreviewFailed] = useState(false);
   const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [backHref, setBackHref] = useState("/new/review");
   const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    const draft = getPayerDraft();
-    if (!draft) return;
-    setName(draft.name);
-    setPhone(draft.phone);
-    setQr(draft.qr);
+    if (window.location.search.includes("manual=1")) setBackHref("/");
+    const bill = loadBill(PRACTICE_ROOM_CODE);
+    if (!bill) return;
+    setName(bill.payer.name);
+    setPhone(bill.payer.phone);
+    setExistingQr(bill.payer.qrDataUrl);
   }, []);
 
   useEffect(() => {
@@ -47,7 +51,7 @@ export default function PayerPage() {
     setError("");
   }
 
-  function createRoom(event: FormEvent<HTMLFormElement>) {
+  async function createRoom(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!name.trim()) { setError("Enter your name."); return; }
     if (phone.trim() && !/^\+?[\d\s().-]{7,20}$/.test(phone.trim())) {
@@ -55,13 +59,31 @@ export default function PayerPage() {
       return;
     }
     setError("");
-    savePayerDraft({ name: name.trim(), phone: phone.trim(), qr });
+    setSaving(true);
+    let qrDataUrl = existingQr;
+    if (qr) {
+      try {
+        qrDataUrl = await fileToDataUrl(qr);
+      } catch {
+        setError("That QR image could not be read. Try another photo.");
+        setSaving(false);
+        return;
+      }
+    }
+    updateBill(PRACTICE_ROOM_CODE, bill => ({
+      ...bill,
+      payer: { name: name.trim(), phone: phone.trim(), qrDataUrl },
+    }));
+    setSaving(false);
     router.push("/new/invite");
   }
 
+  const qrSource = preview && !previewFailed ? preview : existingQr;
+  const showQr = Boolean(qrSource);
+
   return (
     <main className="payer-screen">
-      <BillHeader backHref="/new/review" backLabel="Back to receipt review" title="Who paid?" description="Friends will transfer their share to you." />
+      <BillHeader backHref={backHref} backLabel={backHref === "/" ? "Back to home" : "Back to receipt review"} title="Who paid?" description="Friends will transfer their share to you." />
       <form className="payer-form" onSubmit={createRoom}>
         <label className="payer-field">
           <span>Your name</span>
@@ -75,9 +97,10 @@ export default function PayerPage() {
           <h2>Payment QR</h2>
           <input ref={fileInput} type="file" accept="image/*" onChange={selectQr} hidden />
           <button type="button" className="payer-upload" onClick={() => fileInput.current?.click()}>
-            {qr ? (
+            {showQr ? (
               <>
-                {preview && !previewFailed ? <img src={preview} alt="Selected payment QR" onError={() => setPreviewFailed(true)} /> : <span>{qr.name}</span>}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={qrSource} alt="Selected payment QR" onError={() => setPreviewFailed(true)} />
                 <span>Replace payment QR</span>
               </>
             ) : (
@@ -87,7 +110,7 @@ export default function PayerPage() {
         </section>
         <div className="payer-footer">
           {error && <p className="error-message" role="alert">{error}</p>}
-          <Button type="submit">Create room</Button>
+          <Button type="submit" disabled={saving}>{saving ? "Creating room…" : "Create room"}</Button>
         </div>
       </form>
     </main>

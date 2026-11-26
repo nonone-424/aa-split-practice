@@ -1,14 +1,57 @@
-# aa-split-practice
+# aa-split-practice — Table Split
 
-Table Split homepage practice, built with Next.js, React, TypeScript and Tailwind CSS.
+Split a receipt with friends. Payer photographs the receipt, the AI reads the dishes, friends
+claim what they ate, and the app works out what everyone owes.
 
-To run it:
+Built with Next.js (App Router), React, TypeScript and Tailwind CSS.
 
 ```sh
 npm ci
-npm run dev
+npm run dev        # http://localhost:3000 (use localhost, not 127.0.0.1, in development)
+npm run build
+npm run typecheck
 ```
 
-The homepage supports taking or selecting a receipt photo and previewing it locally. Receipt recognition and manual bill entry are planned for later development.
+## Screens
 
-UI implementation follows the Figma artboards. System status bars and home indicators shown in Figma are illustrative; all web pages preserve at least 44px of top safe-area space using the shared CSS variable `--app-top-inset`, with larger native insets respected.
+| Route | Screen | Notes |
+|---|---|---|
+| `/` | Split the bill | Camera / gallery / manual entry |
+| `/new/review` | Review receipt | Edit lines, add the missed item, total check |
+| `/new/payer` | Who paid? | Name, phone, payment QR |
+| `/new/invite` | Invite friends | Room code, QR, WhatsApp share |
+| `/b/[code]` | Join the table | Name + member colour |
+| `/b/[code]/dishes` | Pick your dishes | Claim dishes, shared dishes show every claimant |
+| `/b/[code]/share` | Your share | Per-dish breakdown, service charge, SST, payer QR, "I've marked it as paid" |
+| `/new/table` | Table progress (payer) | Who owes what, unclaimed dishes, settle |
+| `/new/manual` | Enter the bill | Fallback when the photo scan fails |
+
+Practice room code: `K7M4`. Receipt recognition is not wired up yet; review starts from sample data.
+
+## Split rules
+
+- A dish claimed by one person is paid by that person.
+- A dish claimed by several people is split equally between them.
+- Service charge and SST follow each person's share of the claimed subtotal.
+- While some dishes are unclaimed, only the claimed portion of the charges is allocated, so nobody is
+  charged tax for food that has not been claimed.
+- Every dish must be claimed before the table can settle (competition PDF rule; the DOCX version
+  says unclaimed dishes split across the table — still to be confirmed with the team lead).
+- All money is handled in integer cents; remainders are distributed by largest fractional part so the
+  totals always add up exactly (`lib/bill.ts`).
+
+## Practice data
+
+The practice build keeps everything on the device: the bill lives in `localStorage` under
+`tablesplit.bill-K7M4` and the current member in `sessionStorage`. There is no backend yet, so
+"sharing" the room link only works on the same browser. Replacing `lib/practice-room.ts` with API
+calls is the intended next step once the backend exists.
+
+## UI rules
+
+Figma artboards are the source of truth. The implementation follows them at 375 × 812 pt with 24 px
+side padding, 48 pt buttons, 24 pt icons and 44 × 44 pt tap targets.
+
+System status bars and home indicators shown in Figma are illustrative; all web pages preserve at
+least 44 px of top safe area using the shared CSS variable `--app-top-inset`, with larger native
+insets respected.

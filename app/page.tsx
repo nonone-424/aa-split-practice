@@ -86,9 +86,7 @@ export default function HomePage() {
         <Button variant="secondary" onClick={() => galleryInput.current?.click()}>
           <HomeIcon name="upload" /> Upload a photo
         </Button>
-        <Button variant="text" onClick={() => setNotice("Manual bill entry will be available in the next screen.")}>
-          Enter manually
-        </Button>
+        <Link href="/new/manual" className="button button--text">Enter manually</Link>
         {photo && (
           <>
             <p className="selection-status" role="status">Receipt selected. Review currently uses sample data until scanning is connected.</p>

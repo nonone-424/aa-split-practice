@@ -1,0 +1,63 @@
+.share-screen {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 375px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: var(--app-top-inset) 24px calc(max(16px, env(safe-area-inset-bottom, 0px)) + 16px);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 24px;
+}
+.share-screen .bill-heading p { color: #4a526d; }
+
+.share-hero {
+  margin-top: 24px;
+  padding: 20px 16px;
+  border-radius: 12px;
+  background: var(--blue);
+  color: #fff;
+}
+.share-hero-label { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; opacity: .9; }
+.share-hero-amount { margin: 4px 0 0; font-size: 40px; line-height: 48px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.share-hero-sub { margin: 4px 0 0; font-size: 13px; line-height: 18px; opacity: .9; }
+
+.share-breakdown { margin-top: 24px; }
+.share-breakdown h2 { margin: 0 0 8px; font-size: 16px; line-height: 24px; font-weight: 600; }
+.share-breakdown ul { margin: 0; padding: 0; list-style: none; }
+.share-breakdown li {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  padding: 12px 0;
+  border-bottom: 1px solid #e4e6ec;
+}
+.share-line-name { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.share-line-meta { font-size: 13px; line-height: 18px; color: #4a526d; }
+.share-line-value { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.share-line-sub { font-weight: 600; }
+.share-line-sub .share-line-value { color: var(--blue); }
+
+.share-pay {
+  margin-top: 24px;
+  padding: 16px;
+  border: 1px solid #dfe2ea;
+  border-radius: 12px;
+  background: #fff;
+  text-align: center;
+}
+.share-pay h2 { margin: 0 0 12px; font-size: 16px; line-height: 24px; font-weight: 600; }
+.share-qr { display: block; width: 168px; height: 168px; margin: 0 auto 12px; object-fit: contain; background: #fff; border-radius: 8px; }
+.share-qr-empty { margin: 0 0 12px; color: #4a526d; background: var(--selected); border-radius: 8px; padding: 24px 12px; font-size: 14px; line-height: 20px; }
+.share-phone { margin: 0 0 12px; color: #4a526d; font-variant-numeric: tabular-nums; }
+.share-pay .button--secondary { background: var(--paper); }
+
+.share-footer { margin-top: auto; padding-top: 24px; display: grid; gap: 8px; }
+.share-paid-note { margin: 0; color: var(--success); font-size: 13px; line-height: 18px; text-align: center; }
+.share-table-link { color: var(--blue); text-align: center; font-weight: 600; text-decoration: none; min-height: 44px; display: grid; place-items: center; }
+.share-table-link:focus-visible { outline: 3px solid #f3ad21; outline-offset: 2px; border-radius: 8px; }
+.share-empty { margin-top: 32px; }

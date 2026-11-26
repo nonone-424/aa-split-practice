@@ -2,23 +2,19 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "../../../components/Button";
 import { BillHeader } from "../../../components/BillHeader";
+import type { BillItem } from "../../../lib/bill";
+import { money } from "../../../lib/money";
+import { applyReviewItems, PRACTICE_ROOM_CODE, SAMPLE_RECEIPT } from "../../../lib/practice-room";
 import "./review.css";
 
-type ReceiptItem = { id: number; name: string; cents: number };
+type ReceiptItem = BillItem;
 
-const sampleItems: ReceiptItem[] = [
-  { id: 1, name: "Nasi lemak", cents: 1200 },
-  { id: 2, name: "Mee goreng", cents: 1000 },
-  { id: 3, name: "Satay", cents: 1000 },
-];
-const serviceCharge = 360;
-const sst = 216;
-const rounding = 0;
-const receiptTotal = 4176;
-const money = (cents: number) => (cents / 100).toFixed(2);
+const sampleItems: ReceiptItem[] = SAMPLE_RECEIPT.items;
+const { serviceCents: serviceCharge, sstCents: sst, roundingCents: rounding, receiptTotalCents: receiptTotal } = SAMPLE_RECEIPT;
 
 export default function ReviewReceipt() {
   const router = useRouter();
@@ -28,7 +24,7 @@ export default function ReviewReceipt() {
   const [price, setPrice] = useState("");
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
-  const nextId = useRef(4);
+  const nextId = useRef(5);
   const dialog = useRef<HTMLDialogElement>(null);
   const difference = receiptTotal - (items.reduce((sum, item) => sum + item.cents, 0) + serviceCharge + sst + rounding);
 
@@ -37,9 +33,10 @@ export default function ReviewReceipt() {
       const saved = sessionStorage.getItem("tablesplit.review-items");
       if (!saved) return;
       const draft: ReceiptItem[] = JSON.parse(saved);
-      if (!Array.isArray(draft) || !draft.every(item => Number.isInteger(item.id) && typeof item.name === "string" && Number.isSafeInteger(item.cents) && item.cents >= 0)) return;
+      if (!Array.isArray(draft) || !draft.every(item => typeof item.id === "string" && typeof item.name === "string" && Number.isSafeInteger(item.cents) && item.cents >= 0)) return;
       setItems(draft);
-      nextId.current = Math.max(0, ...draft.map(item => item.id)) + 1;
+      const highest = draft.reduce((max, item) => Math.max(max, Number(item.id.replace(/\D/g, "")) || 0), 0);
+      nextId.current = highest + 1;
     } catch {
       // The sample receipt remains available if storage is unavailable.
     }
@@ -61,7 +58,7 @@ export default function ReviewReceipt() {
       setError("Enter a name and a valid price with up to two decimal places.");
       return;
     }
-    const item = { id: editing?.id ?? nextId.current++, name: name.trim(), cents: Math.round(amount * 100) };
+    const item = { id: editing?.id ?? `item-${nextId.current++}`, name: name.trim(), cents: Math.round(amount * 100) };
     setItems(current => editing ? current.map(row => row.id === editing.id ? item : row) : [...current, item]);
     dialog.current?.close();
   }
@@ -76,6 +73,7 @@ export default function ReviewReceipt() {
     } catch {
       // Navigation still works in browsers that disable session storage.
     }
+    applyReviewItems(items, PRACTICE_ROOM_CODE);
     router.push("/new/payer");
   }
 
@@ -113,6 +111,11 @@ export default function ReviewReceipt() {
 
       <div className="review-total"><span>Receipt total</span><strong>RM {money(receiptTotal)}</strong></div>
       <div className="review-footer">
+        {difference !== 0 && (
+          <p className="review-fallback">
+            Wrong photo? <Link href="/">Take another photo</Link> or <Link href="/new/manual">enter the bill manually</Link>.
+          </p>
+        )}
         <Button onClick={continueReview}>Continue</Button>
         {notice && <p className="notice" role="status">{notice}</p>}
       </div>

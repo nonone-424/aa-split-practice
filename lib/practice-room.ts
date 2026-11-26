@@ -1,3 +1,5 @@
+import type { Bill, BillItem, Member } from "./bill";
+
 export const PRACTICE_ROOM_CODE = "K7M4";
 
 export const MEMBER_COLOURS = [
@@ -8,35 +10,172 @@ export const MEMBER_COLOURS = [
   { label: "Purple", value: "#74438D" },
   { label: "Ochre", value: "#775929" },
 ] as const;
-export type GuestDraft = { name: string; colour: string };
 
-export function saveGuestDraft(code: string, draft: GuestDraft) {
-  try {
-    sessionStorage.setItem(`tablesplit.practice-guest-${code}`, JSON.stringify(draft));
-  } catch {
-    // The local practice flow still works when storage is unavailable.
-  }
+export const SAMPLE_RECEIPT = {
+  items: [
+    { id: "item-1", name: "Nasi lemak", cents: 1200 },
+    { id: "item-2", name: "Mee goreng", cents: 1000 },
+    { id: "item-3", name: "Satay", cents: 1000 },
+  ] satisfies BillItem[],
+  /** The AI scan in the sample intentionally misses this line (RM 4.00 iced tea). */
+  missingItem: { id: "item-4", name: "Iced tea", cents: 400 } satisfies BillItem,
+  serviceCents: 360,
+  sstCents: 216,
+  roundingCents: 0,
+  receiptTotalCents: 4176,
+};
+
+const billKey = (code: string) => `tablesplit.bill-${code}`;
+const meKey = (code: string) => `tablesplit.me-${code}`;
+
+export function createBill(items: BillItem[], code = PRACTICE_ROOM_CODE): Bill {
+  return {
+    roomCode: code,
+    items,
+    serviceCents: SAMPLE_RECEIPT.serviceCents,
+    sstCents: SAMPLE_RECEIPT.sstCents,
+    roundingCents: SAMPLE_RECEIPT.roundingCents,
+    receiptTotalCents: SAMPLE_RECEIPT.receiptTotalCents,
+    payer: { name: "", phone: "", qrDataUrl: "" },
+    members: [],
+    settled: false,
+    createdAt: Date.now(),
+  };
 }
 
-export function getGuestDraft(code: string): GuestDraft | null {
+export function createWholeBill(totalCents: number, code = PRACTICE_ROOM_CODE): Bill {
+  return {
+    roomCode: code,
+    items: [{ id: "whole-bill", name: "Whole bill", cents: totalCents }],
+    serviceCents: 0,
+    sstCents: 0,
+    roundingCents: 0,
+    receiptTotalCents: totalCents,
+    payer: { name: "", phone: "", qrDataUrl: "" },
+    members: [],
+    settled: false,
+    createdAt: Date.now(),
+  };
+}
+
+export function loadBill(code = PRACTICE_ROOM_CODE): Bill | null {
   try {
-    const saved = sessionStorage.getItem(`tablesplit.practice-guest-${code}`);
-    if (!saved) return null;
-    const draft = JSON.parse(saved) as GuestDraft;
-    if (typeof draft.name !== "string" || !draft.name.trim() || !MEMBER_COLOURS.some(colour => colour.value === draft.colour)) return null;
-    return draft;
+    const raw = localStorage.getItem(billKey(code));
+    if (!raw) return null;
+    const bill = JSON.parse(raw) as Bill;
+    if (!bill || !Array.isArray(bill.items) || !Array.isArray(bill.members)) return null;
+    return bill;
   } catch {
     return null;
   }
 }
 
-type PayerDraft = { name: string; phone: string; qr: File | null };
-let payerDraft: PayerDraft | null = null;
-
-export function savePayerDraft(draft: PayerDraft) {
-  payerDraft = draft;
+export function saveBill(bill: Bill): void {
+  try {
+    localStorage.setItem(billKey(bill.roomCode), JSON.stringify(bill));
+  } catch {
+    // The practice flow keeps working in memory for the current page.
+  }
 }
 
-export function getPayerDraft() {
-  return payerDraft;
+export function updateBill(code: string, updater: (bill: Bill) => Bill): Bill | null {
+  const bill = loadBill(code);
+  if (!bill) return null;
+  const next = updater(bill);
+  saveBill(next);
+  return next;
+}
+
+export function ensureBill(code = PRACTICE_ROOM_CODE): Bill {
+  const existing = loadBill(code);
+  if (existing) return existing;
+  const created = createBill([...SAMPLE_RECEIPT.items, SAMPLE_RECEIPT.missingItem], code);
+  saveBill(created);
+  return created;
+}
+
+let memberSequence = 0;
+export function newMemberId(): string {
+  memberSequence += 1;
+  return `member-${Date.now().toString(36)}-${memberSequence}`;
+}
+
+export function addMember(bill: Bill, name: string, colour: string): Member {
+  const trimmed = name.trim();
+  const existing = bill.members.find(member => member.name.toLowerCase() === trimmed.toLowerCase());
+  if (existing) {
+    existing.colour = colour;
+    return existing;
+  }
+  const member: Member = { id: newMemberId(), name: trimmed, colour, claims: [], paid: false };
+  bill.members.push(member);
+  return member;
+}
+
+export function setCurrentMemberId(code: string, memberId: string): void {
+  try {
+    sessionStorage.setItem(meKey(code), memberId);
+  } catch {
+    // Identity only matters for the current practice session.
+  }
+}
+
+export function getCurrentMemberId(code: string): string | null {
+  try {
+    return sessionStorage.getItem(meKey(code));
+  } catch {
+    return null;
+  }
+}
+
+export function toggleClaim(bill: Bill, memberId: string, itemId: string): Bill {
+  const member = bill.members.find(entry => entry.id === memberId);
+  if (!member) return bill;
+  member.claims = member.claims.includes(itemId)
+    ? member.claims.filter(id => id !== itemId)
+    : [...member.claims, itemId];
+  return bill;
+}
+
+export function membersClaiming(bill: Bill, itemId: string): Member[] {
+  return bill.members.filter(member => member.claims.includes(itemId));
+}
+
+export function markPaid(bill: Bill, memberId: string, paid: boolean): Bill {
+  const member = bill.members.find(entry => entry.id === memberId);
+  if (member) member.paid = paid;
+  return bill;
+}
+
+/** Re-applies edited receipt lines while keeping the room identity intact. */
+export function applyReviewItems(items: BillItem[], code = PRACTICE_ROOM_CODE): Bill {
+  const existing = loadBill(code);
+  const base = createBill(items, code);
+  if (!existing) {
+    saveBill(base);
+    return base;
+  }
+  const validIds = new Set(items.map(item => item.id));
+  const next: Bill = {
+    ...base,
+    payer: existing.payer,
+    settled: false,
+    createdAt: existing.createdAt,
+    members: existing.members.map(member => ({
+      ...member,
+      claims: member.claims.filter(id => validIds.has(id)),
+      paid: false,
+    })),
+  };
+  saveBill(next);
+  return next;
+}
+
+export function fileToDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : "");
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
 }

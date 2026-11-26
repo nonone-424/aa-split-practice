@@ -3,24 +3,24 @@
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import { BillHeader } from "../../../components/BillHeader";
 import { Button } from "../../../components/Button";
-import { getGuestDraft, getPayerDraft, MEMBER_COLOURS, saveGuestDraft } from "../../../lib/practice-room";
+import {
+  addMember, ensureBill, loadBill, MEMBER_COLOURS, saveBill, setCurrentMemberId,
+} from "../../../lib/practice-room";
 import "./join.css";
 
 export function JoinTable({ code }: { code: string }) {
+  const router = useRouter();
   const [payer, setPayer] = useState("Kai");
   const [name, setName] = useState("");
   const [colour, setColour] = useState<string>(MEMBER_COLOURS[4].value);
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
-    setPayer(getPayerDraft()?.name || "Kai");
-    const guest = getGuestDraft(code);
-    if (guest) {
-      setName(guest.name);
-      setColour(guest.colour);
-    }
+    const bill = loadBill(code);
+    setPayer(bill?.payer.name || "Kai");
   }, [code]);
 
   function join(event: FormEvent<HTMLFormElement>) {
@@ -30,8 +30,11 @@ export function JoinTable({ code }: { code: string }) {
       setNotice("Enter your name to join the table.");
       return;
     }
-    saveGuestDraft(code, { name: guestName, colour });
-    setNotice(`Joined as ${guestName}. Dish selection will be available in the next screen.`);
+    const bill = ensureBill(code);
+    const member = addMember(bill, guestName, colour);
+    saveBill(bill);
+    setCurrentMemberId(code, member.id);
+    router.push(`/b/${code}/dishes`);
   }
 
   const displayName = name.trim() || "Aina";

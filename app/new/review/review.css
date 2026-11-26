@@ -32,3 +32,5 @@
 .receipt-editor h2 { margin: 0; font-size: 24px; font-weight: 700; color: var(--blue); }
 .receipt-editor label { display: grid; gap: 8px; font-weight: 600; }
 .receipt-editor input { width: 100%; padding: 12px; border: 1px solid #b9bfce; border-radius: 8px; background: #fff; font: inherit; font-weight: 400; }
+.review-fallback { margin: 12px 0 0; font-size: 13px; line-height: 18px; color: #4a526d; text-align: center; }
+.review-fallback a { color: var(--blue); font-weight: 600; }
