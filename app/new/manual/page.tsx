@@ -11,6 +11,7 @@ import "./manual.css";
 
 export default function ManualBillPage() {
   const router = useRouter();
+  const [description, setDescription] = useState("");
   const [total, setTotal] = useState("");
   const [error, setError] = useState("");
   const cents = parseAmount(total);
@@ -18,10 +19,10 @@ export default function ManualBillPage() {
   function create(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (cents === null || cents <= 0) {
-      setError("Enter the bill total, for example 41.76.");
+      setError("Enter the bill total, for example 24.00.");
       return;
     }
-    saveBill(createWholeBill(cents, PRACTICE_ROOM_CODE));
+    saveBill(createWholeBill(cents, description.trim(), PRACTICE_ROOM_CODE));
     router.push("/new/payer?manual=1");
   }
 
@@ -30,27 +31,45 @@ export default function ManualBillPage() {
       <BillHeader
         backHref="/"
         backLabel="Back to home"
-        title="Enter the bill"
-        description="No usable photo? Type the total and everyone splits it evenly."
+        title="Enter a bill"
+        description="Split one total equally with your group."
       />
       <form className="manual-form" onSubmit={create}>
         <label className="manual-field">
-          <span>Bill total (RM)</span>
+          <span>Description</span>
+          <input
+            type="text"
+            value={description}
+            placeholder="Grab ride"
+            maxLength={60}
+            onChange={event => setDescription(event.target.value)}
+          />
+        </label>
+        <label className="manual-field">
+          <span>Total amount (RM)</span>
           <input
             inputMode="decimal"
             value={total}
-            placeholder="41.76"
+            placeholder="24.00"
             autoFocus
             onChange={event => { setTotal(event.target.value); setError(""); }}
             required
           />
         </label>
-        <p className="manual-preview">
-          {cents && cents > 0 ? `Whole bill · ${rm(cents)}` : "Everyone claims the bill and it is split equally."}
-        </p>
+
+        <div className="manual-split">
+          <span className="manual-split-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 3h5v5M21 3l-7 7M8 21H3v-5M3 21l7-7" /></svg>
+          </span>
+          <span className="manual-split-body">
+            <span>Equal split</span>
+            <small>Shared by everyone who joins.{cents && cents > 0 ? ` ${rm(cents)} in total.` : ""}</small>
+          </span>
+        </div>
+
         <div className="manual-footer">
           {error && <p className="error-message" role="alert">{error}</p>}
-          <Button type="submit">Create room</Button>
+          <Button type="submit">Continue</Button>
         </div>
       </form>
     </main>

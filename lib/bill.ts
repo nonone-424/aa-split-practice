@@ -9,8 +9,14 @@ export type Member = {
   paid: boolean;
 };
 
+export type BillMode = "dishes" | "equal";
+
 export type Bill = {
   roomCode: string;
+  /** dishes = everyone claims their own plates, equal = one total split evenly. */
+  mode: BillMode;
+  /** Equal-split bills carry the description typed on the manual screen. */
+  title: string;
   items: BillItem[];
   serviceCents: number;
   sstCents: number;
@@ -70,6 +76,7 @@ export function distributeRemainder(total: number, weights: number[], offset = 0
  * Unclaimed items are reported instead of being guessed (PDF rule).
  */
 export function computeSplit(bill: Bill): SplitResult {
+  if (bill.mode === "equal") return computeEqualSplit(bill);
   const subtotals = new Map<string, number>(bill.members.map(member => [member.id, 0]));
   const unclaimedItemIds: string[] = [];
   let itemsTotalCents = 0;
@@ -117,6 +124,26 @@ export function computeSplit(bill: Bill): SplitResult {
     unclaimedItemIds,
     itemsTotalCents,
     allocatedTotalCents: claimedSubtotal + allocatedService + allocatedSst + bill.roundingCents,
+    billTotalCents: bill.receiptTotalCents,
+  };
+}
+
+function computeEqualSplit(bill: Bill): SplitResult {
+  const weights = bill.members.map(() => 1);
+  const parts = distributeRemainder(bill.receiptTotalCents, weights);
+  const shares: MemberShare[] = bill.members.map((member, index) => ({
+    memberId: member.id,
+    subtotalCents: parts[index],
+    serviceCents: 0,
+    sstCents: 0,
+    roundingCents: 0,
+    totalCents: parts[index],
+  }));
+  return {
+    shares,
+    unclaimedItemIds: [],
+    itemsTotalCents: bill.receiptTotalCents,
+    allocatedTotalCents: bill.members.length > 0 ? bill.receiptTotalCents : 0,
     billTotalCents: bill.receiptTotalCents,
   };
 }

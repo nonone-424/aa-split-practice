@@ -17,7 +17,7 @@ export function BillHeader({ backHref, backLabel, title, description, navigation
       </header>
       <section className="bill-heading">
         <h1>{title}</h1>
-        <p>{description}</p>
+        {description ? <p>{description}</p> : null}
       </section>
     </>
   );

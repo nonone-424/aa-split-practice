@@ -31,6 +31,8 @@ const meKey = (code: string) => `tablesplit.me-${code}`;
 export function createBill(items: BillItem[], code = PRACTICE_ROOM_CODE): Bill {
   return {
     roomCode: code,
+    mode: "dishes",
+    title: "",
     items,
     serviceCents: SAMPLE_RECEIPT.serviceCents,
     sstCents: SAMPLE_RECEIPT.sstCents,
@@ -43,10 +45,12 @@ export function createBill(items: BillItem[], code = PRACTICE_ROOM_CODE): Bill {
   };
 }
 
-export function createWholeBill(totalCents: number, code = PRACTICE_ROOM_CODE): Bill {
+export function createWholeBill(totalCents: number, title: string, code = PRACTICE_ROOM_CODE): Bill {
   return {
     roomCode: code,
-    items: [{ id: "whole-bill", name: "Whole bill", cents: totalCents }],
+    mode: "equal",
+    title: title || "Whole bill",
+    items: [{ id: "whole-bill", name: title || "Whole bill", cents: totalCents }],
     serviceCents: 0,
     sstCents: 0,
     roundingCents: 0,

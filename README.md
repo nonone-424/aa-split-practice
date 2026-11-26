@@ -21,10 +21,14 @@ npm run typecheck
 | `/new/payer` | Who paid? | Name, phone, payment QR |
 | `/new/invite` | Invite friends | Room code, QR, WhatsApp share |
 | `/b/[code]` | Join the table | Name + member colour |
-| `/b/[code]/dishes` | Pick your dishes | Claim dishes, shared dishes show every claimant |
-| `/b/[code]/share` | Your share | Per-dish breakdown, service charge, SST, payer QR, "I've marked it as paid" |
-| `/new/table` | Table progress (payer) | Who owes what, unclaimed dishes, settle |
-| `/new/manual` | Enter the bill | Fallback when the photo scan fails |
+| `/b/[code]/dishes` | Pick your dishes | Claim dishes; shared dishes show every claimant; "Your items so far" before fees |
+| `/b/[code]/share` | Your share | "You owe <payer>", collapsible breakdown (dishes, service charge, SST), pay CTA |
+| `/b/[code]/pay` | Pay <payer> | Amount, payment QR, copy phone / copy amount, "I have paid" |
+| `/b/[code]/paid` | Marked as paid | PAID card, view bill summary, share summary |
+| `/new/table` | <payer>'s table | Per-dish owner list, unclaimed warning, bill total, settle |
+| `/new/table/summary` | Bill summary | Table total, who owes what, marked-paid state |
+| `/new/manual` | Enter a bill | Description + total for an equal split |
+| `/new/retry` | Try another photo | Scan failure fallback → retake or manual entry |
 
 Practice room code: `K7M4`. Receipt recognition is not wired up yet; review starts from sample data.
 

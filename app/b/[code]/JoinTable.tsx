@@ -34,7 +34,7 @@ export function JoinTable({ code }: { code: string }) {
     const member = addMember(bill, guestName, colour);
     saveBill(bill);
     setCurrentMemberId(code, member.id);
-    router.push(`/b/${code}/dishes`);
+    router.push(bill.mode === "equal" ? `/b/${code}/share` : `/b/${code}/dishes`);
   }
 
   const displayName = name.trim() || "Aina";

@@ -113,7 +113,7 @@ export default function ReviewReceipt() {
       <div className="review-footer">
         {difference !== 0 && (
           <p className="review-fallback">
-            Wrong photo? <Link href="/">Take another photo</Link> or <Link href="/new/manual">enter the bill manually</Link>.
+            Wrong photo? <Link href="/new/retry">Take another photo</Link> or <Link href="/new/manual">enter the bill manually</Link>.
           </p>
         )}
         <Button onClick={continueReview}>Continue</Button>

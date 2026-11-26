@@ -48,7 +48,7 @@ export default function InvitePage() {
     const member = addMember(bill, name, MEMBER_COLOURS[0].value);
     saveBill(bill);
     setCurrentMemberId(bill.roomCode, member.id);
-    router.push(`/b/${bill.roomCode}/dishes`);
+    router.push(bill.mode === "equal" ? `/b/${bill.roomCode}/share` : `/b/${bill.roomCode}/dishes`);
   }
 
   async function copyRoomLink() {
@@ -88,7 +88,7 @@ export default function InvitePage() {
       <div className="invite-actions">
         <Button onClick={shareRoomLink} disabled={!roomLink}>Share on WhatsApp</Button>
         <Button variant="secondary" onClick={copyRoomLink} disabled={!roomLink}>Copy room link</Button>
-        <Button variant="text" className="invite-back" onClick={continueAsPayer}>I’m at this table — pick my dishes</Button>
+        <Button variant="text" className="invite-back" onClick={continueAsPayer}>I’m at this table</Button>
         <Button variant="text" onClick={() => router.push("/new/table")}>View table progress</Button>
         {notice && <p className="notice" role="status">{notice}</p>}
         {showLink && <input className="invite-link" aria-label="Room link" value={roomLink} readOnly onFocus={event => event.target.select()} />}

@@ -4,9 +4,9 @@ import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { BillHeader } from "../../../../components/BillHeader";
 import { Button } from "../../../../components/Button";
-import { computeSplit, shareFor } from "../../../../lib/bill";
+import { computeSplit } from "../../../../lib/bill";
 import type { Bill } from "../../../../lib/bill";
-import { rm, money } from "../../../../lib/money";
+import { money, rm } from "../../../../lib/money";
 import {
   getCurrentMemberId, loadBill, membersClaiming, saveBill, toggleClaim,
 } from "../../../../lib/practice-room";
@@ -18,127 +18,105 @@ export default function DishesPage() {
   const code = (params?.code ?? "").toString().toUpperCase();
   const [bill, setBill] = useState<Bill | null>(null);
   const [memberId, setMemberId] = useState<string | null>(null);
-  const [notice, setNotice] = useState("");
-  const [missing, setMissing] = useState(false);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     const loaded = loadBill(code);
     const current = getCurrentMemberId(code);
-    if (!loaded || !current || !loaded.members.some(entry => entry.id === current)) {
-      setMissing(true);
-      return;
+    if (loaded && current && loaded.members.some(entry => entry.id === current)) {
+      setBill(loaded);
+      setMemberId(current);
     }
-    setBill(loaded);
-    setMemberId(current);
+    setReady(true);
   }, [code]);
 
   const me = bill && memberId ? bill.members.find(entry => entry.id === memberId) ?? null : null;
   const split = useMemo(() => (bill ? computeSplit(bill) : null), [bill]);
-  const myShare = bill && split && memberId ? shareFor(split, memberId) : null;
-  const unclaimed = split?.unclaimedItemIds ?? [];
   const claimedCount = bill ? bill.items.filter(item => membersClaiming(bill, item.id).length > 0).length : 0;
+  const allClaimed = Boolean(bill && claimedCount === bill.items.length && bill.items.length > 0);
+  const myShare = bill && split && memberId ? split.shares.find(share => share.memberId === memberId) ?? null : null;
+  const mySubtotal = myShare?.subtotalCents ?? 0;
 
   function toggle(itemId: string) {
     if (!bill || !memberId) return;
-    const next = toggleClaim(bill, memberId, itemId);
+    const next = toggleClaim({ ...bill, members: bill.members.map(member => ({ ...member, claims: [...member.claims] })) }, memberId, itemId);
     saveBill(next);
-    setBill({ ...next });
-    setNotice("");
+    setBill(next);
   }
 
-  function done() {
-    if (!bill || !split) return;
-    if (unclaimed.length > 0) {
-      const names = bill.items.filter(item => unclaimed.includes(item.id)).map(item => item.name);
-      setNotice(`Still unclaimed: ${names.join(", ")}. Ask your friends before you settle.`);
-      return;
-    }
-    router.push(`/b/${code}/share`);
-  }
+  if (!ready) return <main className="dishes-screen" />;
 
-  if (missing || !bill || !me || !split) {
+  if (!bill || !me) {
     return (
       <main className="dishes-screen">
         <BillHeader backHref={`/b/${code}`} backLabel="Back to join" navigationTitle={`Room ${code}`} title="Pick your dishes" description="Join the table first so your friends know who you are." />
-        <div className="dishes-empty">
-          <p>This room is not on this phone yet.</p>
-          <Button onClick={() => router.push(`/b/${code}`)}>Join the table</Button>
-        </div>
+        <div className="dishes-empty"><Button onClick={() => router.push(`/b/${code}`)}>Join the table</Button></div>
       </main>
     );
   }
+
+  const payerName = bill.payer.name || "the payer";
+  const names = bill.members.map(member => member.name).slice(0, 2).join(" + ") || payerName;
 
   return (
     <main className="dishes-screen">
       <BillHeader
         backHref={`/b/${code}`}
         backLabel="Back to join"
-        navigationTitle={`Room ${code}`}
+        navigationTitle={`Room ${bill.roomCode}`}
         title="Pick your dishes"
-        description={`${bill.payer.name || "Someone"} paid ${rm(bill.receiptTotalCents)}. Tap everything you ate.`}
+        description="Tap everything you ate or shared."
       />
 
-      <div className="dishes-me" aria-label="You are joining as">
-        <span className="dishes-me-dot" style={{ backgroundColor: me.colour }}>{Array.from(me.name)[0]?.toUpperCase()}</span>
-        <span>{me.name}</span>
-        <span className="dishes-me-tag">You</span>
+      <div className="claim-progress">
+        <span className="claim-progress-names">{names}</span>
+        <span className="claim-progress-count">{claimedCount} of {bill.items.length} claimed</span>
+        <span className="claim-progress-bar" aria-hidden="true">
+          <span style={{ width: `${bill.items.length ? (claimedCount / bill.items.length) * 100 : 0}%` }} />
+        </span>
       </div>
-
-      <p className="dishes-progress" role="status">
-        {claimedCount} of {bill.items.length} dishes claimed
-        {unclaimed.length > 0 && <span className="dishes-progress-warn"> · {unclaimed.length} unclaimed</span>}
-      </p>
 
       <ul className="dish-list">
         {bill.items.map(item => {
           const claimers = membersClaiming(bill, item.id);
           const mine = claimers.some(member => member.id === me.id);
-          const shared = claimers.length > 1;
+          const others = claimers.filter(member => member.id !== me.id).map(member => member.name);
+          const meta = mine && others.length ? `You + ${others.join(", ")}` : mine ? "You" : claimers.length ? claimers.map(member => member.name).join(", ") : "Unclaimed";
           return (
             <li key={item.id}>
-              <label className={`dish ${mine ? "dish--mine" : ""} ${claimers.length === 0 ? "dish--unclaimed" : ""}`}>
+              <label className={`claim-item ${mine ? "claim-item--mine" : ""} ${claimers.length === 0 ? "claim-item--unclaimed" : ""}`}>
                 <input type="checkbox" checked={mine} onChange={() => toggle(item.id)} />
-                <span className="dish-check" style={mine ? { backgroundColor: me.colour, borderColor: me.colour } : undefined} aria-hidden="true">
+                <span className="claim-body">
+                  <span className="claim-name">{item.name}</span>
+                  <span className={`claim-owner ${claimers.length === 0 ? "claim-owner--none" : ""}`}>
+                    <span className="claim-dot" style={claimers.length ? { backgroundColor: claimers[0].colour } : undefined} aria-hidden="true" />
+                    {meta}
+                  </span>
+                </span>
+                <span className="claim-price">{money(item.cents)}</span>
+                <span className="claim-check" aria-hidden="true">
                   {mine && (
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12 4 4L19 6" /></svg>
                   )}
                 </span>
-                <span className="dish-body">
-                  <span className="dish-name">{item.name}</span>
-                  <span className="dish-meta">
-                    {claimers.length === 0 ? (
-                      <>
-                        <span className="dish-dot dish-dot--empty" aria-hidden="true" />
-                        Nobody yet
-                      </>
-                    ) : (
-                      <>
-                        <span className="dish-avatars" aria-hidden="true">
-                          {claimers.map(member => (
-                            <span key={member.id} className="dish-avatar" style={{ backgroundColor: member.colour }}>{Array.from(member.name)[0]?.toUpperCase()}</span>
-                          ))}
-                        </span>
-                        {claimers.map(member => member.name).join(", ")}
-                        {shared && <span className="dish-split"> · split {claimers.length} ways</span>}
-                      </>
-                    )}
-                  </span>
-                </span>
-                <span className="dish-price">{money(item.cents)}</span>
               </label>
             </li>
           );
         })}
       </ul>
 
-      <div className="dishes-footer">
-        <div className="dishes-share">
-          <span>Your share</span>
-          <strong>{myShare ? rm(myShare.totalCents) : rm(0)}</strong>
+      <div className="claim-footer">
+        <div className="claim-total">
+          <span className="claim-total-label">Your items so far<small>Before fees</small></span>
+          <strong>{rm(mySubtotal)}</strong>
         </div>
-        {unclaimed.length > 0 && <p className="dishes-hint">Unclaimed dishes are not split yet. Everything must be claimed before the table can settle.</p>}
-        {notice && <p className="notice" role="status">{notice}</p>}
-        <Button onClick={done}>Done</Button>
+        {bill.settled && myShare ? (
+          <Button onClick={() => router.push(`/b/${code}/share`)}>Pay {payerName} {rm(myShare.totalCents)}</Button>
+        ) : (
+          <Button variant="secondary" disabled={!allClaimed} onClick={() => undefined}>
+            Waiting for {payerName} to settle
+          </Button>
+        )}
       </div>
     </main>
   );
