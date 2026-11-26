@@ -63,6 +63,7 @@ export default function SharePage() {
   }
 
   const payerName = bill.payer.name || "the payer";
+  const equal = bill.mode === "equal";
 
   return (
     <main className="share-screen">
@@ -79,6 +80,17 @@ export default function SharePage() {
         <p className="share-banner-amount">{rm(share.totalCents)}</p>
       </section>
 
+      {equal ? (
+        <section className="share-lines" aria-label="How your share is calculated">
+          <ul>
+            <li>
+              <span>{bill.title} <em>· split {bill.members.length} ways</em></span>
+              <span className="share-value">{money(share.totalCents)}</span>
+            </li>
+          </ul>
+        </section>
+      ) : (
+        <>
       <button type="button" className="share-toggle" onClick={() => setExpanded(value => !value)} aria-expanded={expanded}>
         <span>Your breakdown</span>
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={expanded ? "share-chevron share-chevron--open" : "share-chevron"} aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
@@ -93,8 +105,8 @@ export default function SharePage() {
                 <span className="share-value">{money(line.cents)}</span>
               </li>
             ))}
-            <li><span>Service charge</span><span className="share-value">{money(share.serviceCents)}</span></li>
-            <li><span>SST</span><span className="share-value">{money(share.sstCents)}</span></li>
+            {share.serviceCents > 0 && <li><span>Service charge</span><span className="share-value">{money(share.serviceCents)}</span></li>}
+            {share.sstCents > 0 && <li><span>SST</span><span className="share-value">{money(share.sstCents)}</span></li>}
           </ul>
         </section>
       ) : (
@@ -102,6 +114,8 @@ export default function SharePage() {
           <span>Items and fees</span>
           <span className="share-value">{rm(share.totalCents)}</span>
         </section>
+      )}
+        </>
       )}
 
       <div className="share-footer">
