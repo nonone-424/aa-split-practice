@@ -7,6 +7,7 @@
   --selected: #e8eeff;
   --error: #a93327;
   --success: #196449;
+  --app-top-inset: max(44px, env(safe-area-inset-top, 0px));
 }
 
 * { box-sizing: border-box; }
@@ -24,7 +25,7 @@ body {
   max-width: 375px;
   min-height: 100dvh;
   margin: 0 auto;
-  padding: env(safe-area-inset-top, 0px) 24px calc(env(safe-area-inset-bottom, 0px) + 16px);
+  padding: var(--app-top-inset) 24px calc(env(safe-area-inset-bottom, 0px) + 16px);
   background: var(--paper);
 }
 .home-header {

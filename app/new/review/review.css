@@ -3,9 +3,9 @@
   flex-direction: column;
   width: 100%;
   max-width: 375px;
-  min-height: max(734px, 100dvh);
+  min-height: max(calc(734px + var(--app-top-inset)), 100dvh);
   margin: 0 auto;
-  padding: env(safe-area-inset-top, 0px) 24px calc(env(safe-area-inset-bottom, 0px) + 16px);
+  padding: var(--app-top-inset) 24px calc(env(safe-area-inset-bottom, 0px) + 16px);
   background: var(--paper);
   color: var(--ink);
   font-size: 16px;
