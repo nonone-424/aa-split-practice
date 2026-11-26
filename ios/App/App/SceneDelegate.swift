@@ -26,7 +26,8 @@ public class ReceiptOcrPlugin: CAPPlugin, CAPBridgedPlugin {
             let request = VNRecognizeTextRequest()
             request.recognitionLevel = .accurate
             request.usesLanguageCorrection = true
-            request.recognitionLanguages = ["en-US", "ms-MY"]
+            // Chinese receipts are common here, so ask Vision for them as well.
+            request.recognitionLanguages = ["zh-Hans", "zh-Hant", "en-US", "ms-MY"]
             let handler = VNImageRequestHandler(cgImage: cgImage, options: [:])
             do {
                 try handler.perform([request])
