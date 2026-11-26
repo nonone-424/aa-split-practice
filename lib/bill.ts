@@ -104,11 +104,12 @@ export function computeSplit(bill: Bill): SplitResult {
   const serviceParts = distributeRemainder(allocatedService, weights);
   const sstParts = distributeRemainder(allocatedSst, weights);
 
+  const payerIndex = Math.max(0, bill.members.findIndex(member => member.name === bill.payer.name));
   const shares: MemberShare[] = bill.members.map((member, index) => {
     const subtotalCents = subtotals.get(member.id) ?? 0;
     const serviceCents = serviceParts[index];
     const sstCents = sstParts[index];
-    const roundingCents = index === 0 ? bill.roundingCents : 0;
+    const roundingCents = index === payerIndex ? bill.roundingCents : 0;
     return {
       memberId: member.id,
       subtotalCents,

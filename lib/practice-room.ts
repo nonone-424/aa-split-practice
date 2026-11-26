@@ -152,9 +152,9 @@ export function markPaid(bill: Bill, memberId: string, paid: boolean): Bill {
 }
 
 /** Re-applies edited receipt lines while keeping the room identity intact. */
-export function applyReviewItems(items: BillItem[], code = PRACTICE_ROOM_CODE): Bill {
+export function applyReviewItems(items: BillItem[], code = PRACTICE_ROOM_CODE, roundingCents = 0): Bill {
   const existing = loadBill(code);
-  const base = createBill(items, code);
+  const base = { ...createBill(items, code), roundingCents };
   if (!existing) {
     saveBill(base);
     return base;

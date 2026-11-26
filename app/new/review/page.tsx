@@ -65,16 +65,13 @@ export default function ReviewReceipt() {
   }
 
   function continueReview() {
-    if (difference !== 0) {
-      setNotice("Check the receipt and correct the difference before continuing.");
-      return;
-    }
     try {
       sessionStorage.setItem("tablesplit.review-items", JSON.stringify(items));
     } catch {
       // Navigation still works in browsers that disable session storage.
     }
-    applyReviewItems(items, PRACTICE_ROOM_CODE);
+    // A mismatch is a warning, not a gate: the gap rides on the payer's share.
+    applyReviewItems(items, PRACTICE_ROOM_CODE, difference);
     router.push("/new/payer");
   }
 
@@ -94,7 +91,7 @@ export default function ReviewReceipt() {
           <small>
             {difference === 0
               ? `Items and charges add up to RM ${money(receiptTotal)}.`
-              : `Items add up to RM ${money(itemsTotal)}, but the receipt says RM ${money(receiptTotal)}. Add the missing line or fix a price.`}
+              : `Items add up to RM ${money(itemsTotal)}, the receipt says RM ${money(receiptTotal)}. You can still continue — the ${money(Math.abs(difference))} goes on the payer’s share.`}
           </small>
         </span>
       </div>

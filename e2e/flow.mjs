@@ -148,12 +148,12 @@ await step("01 首页：错误文件被拒绝", async () => {
 });
 
 /* ---------- 02 review ---------- */
-await step("02 核对：初始差 RM 4.00 且 Continue 被拦", async () => {
+await step("02 核对：显示差额但不拦 Continue", async () => {
   await page.goto(`${BASE}/new/review`, { waitUntil: "networkidle" });
-  expect((await body()).includes("RM 4.00 difference"), "初始差额不对");
-  await clickButton("Continue");
-  expect((await body()).includes("correct the difference"), "Continue 没有被拦截");
-  expect(page.url().endsWith("/new/review"), "被拦后不应跳转");
+  const text = await body();
+  expect(text.includes("RM 4.00 difference"), "初始差额不对");
+  expect(text.includes("goes on the payer"), "差额没有说明去处");
+  expect(!(await page.getByRole("button", { name: "Continue" }).isDisabled()), "Continue 不应该被禁用");
   await shot("02-review-difference");
 });
 
@@ -181,7 +181,7 @@ await step("02 核对：非法价格被拒绝", async () => {
   await page.waitForTimeout(250);
 });
 
-await step("02 核对：Continue 进入收款信息并写入账单", async () => {
+await step("02 核对：补回漏项后 Continue 进入收款信息", async () => {
   await clickButton("Continue");
   await page.waitForTimeout(400);
   expect(page.url().includes("/new/payer"), "没有进入收款信息页");
@@ -485,6 +485,18 @@ await step("边界：没有账单时表格页有兜底", async () => {
   await page.goto(`${BASE}/new/table`, { waitUntil: "networkidle" });
   const text = await body();
   expect(text.includes("No table yet") || text.includes("Start a bill"), "缺少空状态");
+});
+
+await step("边界：差额存在也能继续，差额记到垫付人", async () => {
+  await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
+  await page.goto(`${BASE}/new/review`, { waitUntil: "networkidle" });
+  await page.waitForTimeout(300);
+  await clickButton("Continue");
+  await page.waitForTimeout(500);
+  expect(page.url().includes("/new/payer"), "差额存在时没能继续");
+  const bill = await page.evaluate(() => JSON.parse(localStorage.getItem("tablesplit.bill-K7M4")));
+  expect(bill.roundingCents === 400, `差额没有记到账单：${bill.roundingCents}`);
+  expect(bill.items.length === 3, `菜品数量不对：${bill.items?.length}`);
 });
 
 await step("边界：刷新后账单数据还在", async () => {
