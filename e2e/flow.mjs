@@ -48,10 +48,11 @@ async function serverIsUp() {
 async function ensureServer() {
   if (await serverIsUp()) return null;
   console.log(`· starting dev server on ${BASE}`);
+  // detached so the whole npx -> next dev tree can be stopped in one go
   const child = spawn("npx", ["next", "dev", "--port", PORT], {
     cwd: ROOT,
     stdio: "ignore",
-    detached: false,
+    detached: true,
   });
   for (let attempt = 0; attempt < 60; attempt += 1) {
     await new Promise(resolve => setTimeout(resolve, 1000));
@@ -105,6 +106,7 @@ const server = await ensureServer().catch(error => {
   console.error(error.message);
   process.exit(1);
 });
+process.on("SIGINT", () => { stopServer(); process.exit(130); });
 const browser = await launchBrowser();
 const context = await browser.newContext({
   viewport: { width: 375, height: 812 },
@@ -497,7 +499,18 @@ await step("边界：刷新后账单数据还在", async () => {
 });
 
 await browser.close();
-if (server) server.kill();
+stopServer();
+
+function stopServer() {
+  if (!server) return;
+  try {
+    process.kill(-server.pid, "SIGTERM");
+  } catch {
+    server.kill();
+  }
+}
+
+
 
 const failed = results.filter(item => !item.ok);
 // The only expected console noise is the browser logging the deliberate 404 room.
