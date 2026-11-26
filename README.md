@@ -44,6 +44,19 @@ Practice room code: `K7M4`. Receipt recognition is not wired up yet; review star
 - All money is handled in integer cents; remainders are distributed by largest fractional part so the
   totals always add up exactly (`lib/bill.ts`).
 
+## Regression test
+
+```sh
+npm run e2e
+```
+
+Starts the dev server on port 3813 when nothing is listening, drives the whole flow in a
+phone-sized browser (375 × 812) and prints a pass/fail line per check. It uses the Chrome already
+installed on the machine; without Chrome run `npx playwright install chromium` once. Failures write
+a screenshot to `e2e/screenshots/`.
+
+Run it before pushing, especially when you touch the split maths, the claim list or the settle flow.
+
 ## Practice data
 
 The practice build keeps everything on the device: the bill lives in `localStorage` under
