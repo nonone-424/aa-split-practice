@@ -124,6 +124,25 @@ export function addMember(bill: Bill, name: string, colour: string): Member {
   return member;
 }
 
+const ownerKey = (code: string) => `tablesplit.owner-${code}`;
+
+/** Only the phone that created the room may settle or see the payer summary. */
+export function setRoomOwner(code: string): void {
+  try {
+    sessionStorage.setItem(ownerKey(code), "1");
+  } catch {
+    // Ownership only matters for this session.
+  }
+}
+
+export function isRoomOwner(code: string): boolean {
+  try {
+    return sessionStorage.getItem(ownerKey(code)) === "1";
+  } catch {
+    return false;
+  }
+}
+
 export function setCurrentMemberId(code: string, memberId: string): void {
   try {
     sessionStorage.setItem(meKey(code), memberId);

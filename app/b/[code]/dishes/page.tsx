@@ -9,7 +9,7 @@ import { computeSplit } from "../../../../lib/bill";
 import type { Bill } from "../../../../lib/bill";
 import { money, rm } from "../../../../lib/money";
 import {
-  getCurrentMemberId, loadBill, membersClaiming, saveBill, toggleClaim,
+  getCurrentMemberId, isRoomOwner, loadBill, membersClaiming, saveBill, toggleClaim,
 } from "../../../../lib/practice-room";
 import { useResume } from "../../../../lib/use-resume";
 import "./dishes.css";
@@ -129,7 +129,7 @@ export default function DishesPage() {
                   : `${bill.items.length - claimedCount} ${bill.items.length - claimedCount === 1 ? "dish still needs" : "dishes still need"} an owner.`}
               </span>
             </div>
-            <Link className="claim-payer-link" href="/new/table">You paid? Settle the table</Link>
+            {isRoomOwner(code) && <Link className="claim-payer-link" href="/new/table">Payer tools — settle the table</Link>}
           </>
         )}
       </div>

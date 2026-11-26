@@ -256,8 +256,20 @@ await step("06 认领：全部认领后提示可以结算", async () => {
   const text = await body();
   expect(text.includes("4 of 4 claimed"), "没有全部认领");
   expect(text.includes("All dishes are claimed"), "全部认领后没有提示可以结算");
-  expect((await page.getByRole("link", { name: /Settle the table/ }).count()) === 1, "缺少付款人入口");
+  expect((await page.getByRole("link", { name: /settle the table/i }).count()) === 1, "缺少付款人入口");
   await shot("06-dishes-all-claimed");
+});
+
+await step("07 表格：成员身份看不到结算按钮", async () => {
+  await page.goto(`${BASE}/new/table`, { waitUntil: "networkidle" });
+  const ownerShown = await page.getByRole("button", { name: "Settle bill" }).count();
+  expect(ownerShown === 1, "这台手机就是付款人，应该能结算");
+  await page.evaluate(() => sessionStorage.removeItem("tablesplit.owner-K7M4"));
+  await page.reload({ waitUntil: "networkidle" });
+  const text = await body();
+  expect(text.includes("Read-only"), "成员视角应该只读");
+  expect((await page.getByRole("button", { name: "Settle bill" }).count()) === 0, "成员不该有结算按钮");
+  await page.evaluate(() => sessionStorage.setItem("tablesplit.owner-K7M4", "1"));
 });
 
 /* ---------- 07 table ---------- */
@@ -288,8 +300,8 @@ await step("08H 汇总：金额和角色正确", async () => {
 
 /* ---------- 05 join ---------- */
 await step("05 加入：空名字被拦截", async () => {
-  // A friend opens the link on a device that has never joined.
-  await page.evaluate(() => sessionStorage.clear());
+  // A friend opens the link (same practice phone, no member identity yet).
+  await page.evaluate(() => sessionStorage.removeItem("tablesplit.me-K7M4"));
   await page.goto(`${BASE}/b/${ROOM}`, { waitUntil: "networkidle" });
   await clickButton("Join table");
   expect((await body()).includes("Enter your name"), "空名字没有被拦截");
@@ -444,7 +456,7 @@ await step("11 手动账单：付款人建桌并邀请", async () => {
 });
 
 await step("11 均摊：第二人加入后各 RM 12.00", async () => {
-  await page.evaluate(() => sessionStorage.clear());
+  await page.evaluate(() => sessionStorage.removeItem("tablesplit.me-K7M4"));
   await page.goto(`${BASE}/b/${ROOM}`, { waitUntil: "networkidle" });
   await page.locator(".join-name input").fill("Aina");
   await clickButton("Join table");

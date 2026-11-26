@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { BillHeader } from "../../../components/BillHeader";
 import { Button } from "../../../components/Button";
 import { HomeIcon } from "../../../components/HomeIcons";
-import { fileToDataUrl, loadBill, PRACTICE_ROOM_CODE, updateBill } from "../../../lib/practice-room";
+import { fileToDataUrl, loadBill, PRACTICE_ROOM_CODE, setRoomOwner, updateBill } from "../../../lib/practice-room";
 import { isNativeApp, nativePhoto } from "../../../lib/native-photo";
 import "./payer.css";
 
@@ -85,6 +85,7 @@ export default function PayerPage() {
       ...bill,
       payer: { name: name.trim(), phone: phone.trim(), qrDataUrl },
     }));
+    setRoomOwner(PRACTICE_ROOM_CODE);
     setSaving(false);
     router.push("/new/invite");
   }

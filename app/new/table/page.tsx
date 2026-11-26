@@ -7,7 +7,7 @@ import { Button } from "../../../components/Button";
 import { computeSplit } from "../../../lib/bill";
 import type { Bill } from "../../../lib/bill";
 import { money, rm } from "../../../lib/money";
-import { loadBill, membersClaiming, PRACTICE_ROOM_CODE, saveBill } from "../../../lib/practice-room";
+import { isRoomOwner, loadBill, membersClaiming, PRACTICE_ROOM_CODE, saveBill } from "../../../lib/practice-room";
 import { useResume } from "../../../lib/use-resume";
 import "./table.css";
 
@@ -16,9 +16,11 @@ export default function TablePage() {
   const [bill, setBill] = useState<Bill | null>(null);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [owner, setOwner] = useState(false);
 
   const refresh = useCallback(() => {
     setBill(loadBill(PRACTICE_ROOM_CODE));
+    setOwner(isRoomOwner(PRACTICE_ROOM_CODE));
     setReady(true);
   }, []);
   useEffect(refresh, [refresh]);
@@ -59,7 +61,13 @@ export default function TablePage() {
         backLabel="Back to the invitation"
         navigationTitle={`Room ${bill.roomCode}`}
         title={equal ? bill.title : `${payerName}’s table`}
-        description={equal ? `Equal split · ${bill.members.length} ${bill.members.length === 1 ? "member" : "members"}` : "Check who is sharing each dish."}
+        description={
+          owner
+            ? equal
+              ? `Equal split · ${bill.members.length} ${bill.members.length === 1 ? "member" : "members"}`
+              : "Check who is sharing each dish."
+            : "Read-only — only the payer can settle this table."
+        }
       />
 
       {!equal && (
@@ -127,6 +135,8 @@ export default function TablePage() {
             <p className="table-settled" role="status">Table settled.</p>
             <Button variant="secondary" onClick={() => router.push("/new/table/summary")}>View bill summary</Button>
           </>
+        ) : !owner ? (
+          <p className="table-hint">Only {payerName} can settle. You can close this screen and wait for the update.</p>
         ) : (
           <>
             <Button variant="secondary" onClick={() => router.push("/new/invite")}>Invite friends</Button>

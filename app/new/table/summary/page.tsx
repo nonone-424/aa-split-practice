@@ -7,7 +7,7 @@ import { Button } from "../../../../components/Button";
 import { computeSplit } from "../../../../lib/bill";
 import type { Bill } from "../../../../lib/bill";
 import { rm } from "../../../../lib/money";
-import { loadBill, PRACTICE_ROOM_CODE } from "../../../../lib/practice-room";
+import { isRoomOwner, loadBill, PRACTICE_ROOM_CODE } from "../../../../lib/practice-room";
 import { useResume } from "../../../../lib/use-resume";
 import "./summary.css";
 
@@ -17,9 +17,13 @@ export default function BillSummaryPage() {
   const [ready, setReady] = useState(false);
 
   const refresh = useCallback(() => {
-    setBill(loadBill(PRACTICE_ROOM_CODE));
+    const loaded = loadBill(PRACTICE_ROOM_CODE);
+    setBill(loaded);
     setReady(true);
-  }, []);
+    if (loaded && !isRoomOwner(PRACTICE_ROOM_CODE)) {
+      router.replace(`/b/${loaded.roomCode}/share`);
+    }
+  }, [router]);
   useEffect(refresh, [refresh]);
   useResume(refresh);
 
