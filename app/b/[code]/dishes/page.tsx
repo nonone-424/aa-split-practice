@@ -38,10 +38,13 @@ export default function DishesPage() {
   const mySubtotal = myShare?.subtotalCents ?? 0;
 
   function toggle(itemId: string) {
-    if (!bill || !memberId) return;
-    const next = toggleClaim({ ...bill, members: bill.members.map(member => ({ ...member, claims: [...member.claims] })) }, memberId, itemId);
+    if (!memberId) return;
+    // Read the latest persisted bill so two quick taps never overwrite each other.
+    const latest = loadBill(code) ?? bill;
+    if (!latest) return;
+    const next = toggleClaim(latest, memberId, itemId);
     saveBill(next);
-    setBill(next);
+    setBill({ ...next, members: next.members.map(member => ({ ...member, claims: [...member.claims] })) });
   }
 
   if (!ready) return <main className="dishes-screen" />;
