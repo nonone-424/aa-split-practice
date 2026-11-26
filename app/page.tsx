@@ -1,0 +1,96 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import type { ChangeEvent } from "react";
+import { Button } from "../components/Button";
+import { ReceiptIllustration } from "../components/ReceiptIllustration";
+
+export default function HomePage() {
+  const cameraInput = useRef<HTMLInputElement>(null);
+  const galleryInput = useRef<HTMLInputElement>(null);
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [preview, setPreview] = useState("");
+  const [previewFailed, setPreviewFailed] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!photo) {
+      setPreview("");
+      return;
+    }
+    const url = URL.createObjectURL(photo);
+    setPreview(url);
+    setPreviewFailed(false);
+    return () => URL.revokeObjectURL(url);
+  }, [photo]);
+
+  function choosePhoto(event: ChangeEvent<HTMLInputElement>) {
+    const selected = event.target.files?.[0];
+    event.target.value = "";
+    if (!selected) return;
+    setNotice("");
+    if (!selected.type.startsWith("image/") && !/\.(heic|heif)$/i.test(selected.name)) {
+      setError("Choose a receipt image to continue.");
+      return;
+    }
+    if (selected.size === 0) {
+      setError("This image is empty. Please choose another photo.");
+      return;
+    }
+    setError("");
+    setPhoto(selected);
+  }
+
+  function clearPhoto() {
+    setPhoto(null);
+    setError("");
+    setNotice("");
+  }
+
+  return (
+    <main className="home">
+      <header className="home-header">
+        <span className="brand-symbol" aria-hidden="true">aa / split</span>
+        <span className="brand-caption">TABLE SPLIT</span>
+      </header>
+
+      <section className="intro">
+        <h1>Split a<br className="title-break" /> receipt.</h1>
+        <p>Take a clear photo of the whole receipt.</p>
+      </section>
+
+      <div className="home-visual">
+        {photo ? (
+          <section className="photo-preview" aria-label="Selected receipt">
+            {preview && !previewFailed ? (
+              /* Local photographs use a temporary object URL. */
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={preview} alt="Your selected receipt" onError={() => setPreviewFailed(true)} />
+            ) : (
+              <div className="photo-fallback"><strong>Image selected</strong><span>{photo.name}</span></div>
+            )}
+            <button className="remove-photo" onClick={clearPhoto} aria-label="Remove selected receipt">×</button>
+          </section>
+        ) : <ReceiptIllustration />}
+      </div>
+
+      <div className="actions">
+        <input ref={cameraInput} type="file" accept="image/*" capture="environment" onChange={choosePhoto} hidden />
+        <input ref={galleryInput} type="file" accept="image/*" onChange={choosePhoto} hidden />
+        {photo && <p className="selection-status" role="status">Receipt selected. Ready for review when scanning is available.</p>}
+        {error && <p className="error-message" role="alert">{error}</p>}
+        <Button onClick={() => cameraInput.current?.click()}>
+          <span className="camera-icon" aria-hidden="true" /> Take a photo
+        </Button>
+        <Button variant="secondary" onClick={() => galleryInput.current?.click()}>
+          <span className="gallery-icon" aria-hidden="true" /> Upload from gallery
+        </Button>
+        <Button variant="text" onClick={() => setNotice("Manual bill entry will be available in the next screen.")}>
+          Enter a bill manually
+        </Button>
+        {notice && <p className="notice" role="status">{notice}</p>}
+      </div>
+    </main>
+  );
+}
