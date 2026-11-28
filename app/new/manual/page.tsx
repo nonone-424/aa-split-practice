@@ -40,7 +40,6 @@ export default function ManualBillPage() {
           <input
             type="text"
             value={description}
-            placeholder="Grab ride"
             maxLength={60}
             onChange={event => setDescription(event.target.value)}
           />
@@ -50,7 +49,6 @@ export default function ManualBillPage() {
           <input
             inputMode="decimal"
             value={total}
-            placeholder="24.00"
             autoFocus
             onChange={event => { setTotal(event.target.value); setError(""); }}
             required

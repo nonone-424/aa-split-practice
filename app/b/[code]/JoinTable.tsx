@@ -86,7 +86,7 @@ export function JoinTable({ code: fallback }: { code: string }) {
       <form className="join-form" onSubmit={join}>
         <label className="join-name">
           <span>Your name</span>
-          <input type="text" value={name} placeholder="Aina" autoComplete="given-name" maxLength={60} onChange={event => { setName(event.target.value); setNotice(""); }} />
+          <input type="text" value={name} autoComplete="given-name" maxLength={60} onChange={event => { setName(event.target.value); setNotice(""); }} />
         </label>
         <fieldset className="join-colour-field">
           <legend>Your colour</legend>

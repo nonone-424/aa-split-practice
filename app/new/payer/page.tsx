@@ -106,11 +106,11 @@ export default function PayerPage() {
       <form className="payer-form" onSubmit={createRoom}>
         <label className="payer-field">
           <span>Your name</span>
-          <input type="text" value={name} placeholder="Kai" autoComplete="name" onChange={event => setName(event.target.value)} required />
+          <input type="text" value={name} autoComplete="name" onChange={event => setName(event.target.value)} required />
         </label>
         <label className="payer-field">
           <span>Your phone number</span>
-          <input type="tel" value={phone} placeholder="010 ••• 0188" autoComplete="tel" onChange={event => setPhone(event.target.value)} />
+          <input type="tel" value={phone} autoComplete="tel" onChange={event => setPhone(event.target.value)} />
         </label>
         <label><input type="checkbox" checked={participates} onChange={e => setParticipates(e.target.checked)} /> Include me in the split</label>
         <section className="payer-qr" aria-label="Payment QR">
