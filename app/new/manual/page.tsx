@@ -39,6 +39,7 @@ export default function ManualBillPage() {
           <span>Description</span>
           <input
             type="text"
+            autoFocus
             value={description}
             maxLength={60}
             onChange={event => setDescription(event.target.value)}
@@ -49,7 +50,6 @@ export default function ManualBillPage() {
           <input
             inputMode="decimal"
             value={total}
-            autoFocus
             onChange={event => { setTotal(event.target.value); setError(""); }}
             required
           />
