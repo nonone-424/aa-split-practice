@@ -6,8 +6,11 @@ const prefix = (code: string) => "tablesplit.shared." + code;
 const revisions = new Map<string, number>();
 const token = () => Array.from(crypto.getRandomValues(new Uint8Array(24)), n => n.toString(16).padStart(2,"0")).join("");
 
-export function roomOrigin() {
-  return location.protocol === "capacitor:" ? process.env.NEXT_PUBLIC_ROOM_ORIGIN || "" : location.origin;
+export function roomOrigin(code: string) {
+  if (!Capacitor.isNativePlatform()) return location.origin;
+  return localStorage.getItem(prefix(code) + ".origin")
+    || (shared(code) ? process.env.NEXT_PUBLIC_LEGACY_ROOM_ORIGIN : undefined)
+    || process.env.NEXT_PUBLIC_ROOM_ORIGIN || "";
 }
 export function shared(code: string) { return Boolean(localStorage.getItem(prefix(code))); }
 
@@ -17,7 +20,7 @@ export function acceptInvite(code: string) {
 }
 
 export async function roomRequest(code: string, action = "", data?: unknown) {
-  const origin = roomOrigin();
+  const origin = roomOrigin(code);
   if (!origin) throw new Error("Shared rooms are not configured for this build.");
   const identityKey = prefix(code) + ".identity";
   let identity = localStorage.getItem(identityKey);
@@ -36,6 +39,7 @@ export async function roomRequest(code: string, action = "", data?: unknown) {
     if (!response.ok) throw new Error(result.error || "Could not reach the shared room.");
   }
   if (result.invite) localStorage.setItem(prefix(code),result.invite);
+  localStorage.setItem(prefix(code) + ".origin",origin);
   if (result.revision >= (revisions.get(code) ?? 0)) {
     revisions.set(code,result.revision);
     saveBill(result.bill);
@@ -52,5 +56,5 @@ export function lastRoomSync(code: string) {
 
 export async function publishRoom(bill: Bill) {
   await roomRequest(bill.roomCode,"publish",{bill});
-  return roomOrigin() + memberUrl(bill.roomCode) + "#invite=" + localStorage.getItem(prefix(bill.roomCode));
+  return roomOrigin(bill.roomCode) + memberUrl(bill.roomCode) + "#invite=" + localStorage.getItem(prefix(bill.roomCode));
 }
