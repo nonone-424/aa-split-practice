@@ -101,7 +101,9 @@ export default function PaidPage() {
       <p className="paid-note">You marked your share as paid. {payerName} still has to confirm the transfer in their account.</p>
 
       <div className="paid-footer">
-        <Button onClick={() => router.push(memberUrl(code, "/share"))}>View my breakdown</Button>
+        <Button onClick={() => router.replace("/")}>Done · Back to home</Button>
+        <Button variant="secondary" onClick={() => router.push(`/history/record?room=${bill.roomCode}`)}>View saved bill</Button>
+        <Button variant="text" onClick={() => router.push(memberUrl(code, "/share"))}>View my breakdown</Button>
         <Button variant="secondary" onClick={shareSummary}>{copied ? "Summary copied" : "Share summary"}</Button>
         <button type="button" className="paid-undo" onClick={undo}>Not paid yet? Go back</button>
       </div>

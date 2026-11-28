@@ -6,6 +6,7 @@ import { BillHeader } from "../../../../components/BillHeader";
 import { Button } from "../../../../components/Button";
 import { payerMemberId, computeSplit } from "../../../../lib/bill";
 import type { Bill } from "../../../../lib/bill";
+import { paymentComplete } from "../../../../lib/bill-history";
 import { rm } from "../../../../lib/money";
 import { memberUrl, isRoomOwner, loadBill, activeRoomCode } from "../../../../lib/practice-room";
 import { useResume } from "../../../../lib/use-resume";
@@ -61,6 +62,7 @@ export default function BillSummaryPage() {
       <div className="summary-total"><span>Still to receive</span><strong>{rm(split.shares.reduce((sum, share) =>
         share.memberId === payerMemberId(bill) || bill.members.find(member => member.id === share.memberId)?.paid ? sum : sum + share.totalCents, 0))}</strong></div>
 
+      {paymentComplete(bill) && <p className="summary-note" role="status">All shares marked paid.</p>}
       <section className="summary-who" aria-label="Who owes what">
         <h2>Who owes what</h2>
         <ul>
@@ -85,6 +87,8 @@ export default function BillSummaryPage() {
       </p>
 
       <div className="summary-footer">
+        <Button onClick={() => router.replace("/")}>Done · Back to home</Button>
+        <Button variant="secondary" onClick={() => router.push(`/history/record?room=${bill.roomCode}`)}>View saved bill</Button>
         <Button variant="secondary" onClick={() => router.push(`/new/table?room=${bill.roomCode}`)}>View room</Button>
       </div>
     </main>

@@ -87,6 +87,7 @@ export default function HomePage() {
       <header className="home-header">
         <HomeIcon name="receipt" />
         <span>Table Split</span>
+        <Link className="home-history" href="/history">Bill history</Link>
       </header>
 
       <section className="intro">

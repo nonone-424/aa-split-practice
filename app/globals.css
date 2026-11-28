@@ -127,3 +127,5 @@ body {
   .intro h1 { font-size: clamp(36px, 12.8vw, 48px); line-height: 1.21; }
   .intro p { overflow-wrap: break-word; }
 }
+
+.home-history { margin-left: auto; color: var(--blue); font-size: 14px; font-weight: 600; padding: 10px 0; }
