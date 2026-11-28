@@ -3,9 +3,13 @@
   "private": true,
   "scripts": {
     "start": "node server.mjs",
-    "rooms": "node rooms.mjs"
+    "rooms": "node rooms.mjs",
+    "build:web": "git fetch --depth=1 origin frontend && mkdir -p web && git archive FETCH_HEAD | tar -xf - -C web && npm ci --prefix web && npm run build:ios --prefix web"
   },
   "engines": {
     "node": ">=22"
+  },
+  "dependencies": {
+    "@netlify/database": "^2.0.3"
   }
 }
