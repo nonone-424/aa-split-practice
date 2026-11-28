@@ -29,7 +29,10 @@ export default async function handler(request) {
       try { data = JSON.parse(body); } catch { return fail(400,"Invalid request"); }
       if (!data || typeof data !== "object" || Array.isArray(data)) return fail(400,"Invalid request");
     }
-    database ??= getDatabase();
+    if (!database) {
+      database = getDatabase();
+      database.pool.on("error",error => console.error("Idle database connection failed",error.code || error.name));
+    }
     const client = await database.pool.connect();
     try {
       await client.query("BEGIN");
