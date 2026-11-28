@@ -2,7 +2,8 @@
   "name": "aa-split-backend",
   "private": true,
   "scripts": {
-    "start": "node server.mjs"
+    "start": "node server.mjs",
+    "rooms": "node rooms.mjs"
   },
   "engines": {
     "node": ">=22"

@@ -21,3 +21,9 @@ sen; rounding can be negative, and an unreadable receipt total is null.
 
 The app continues using its existing on-device OCR. Connect the review screen
 to the deployed HTTPS endpoint once the official integration has been tested.
+
+For a same-Wi-Fi device test, build the frontend static export with
+NEXT_PUBLIC_ROOM_ORIGIN set to the Mac's reachable HTTP origin. Run
+`ROOM_HOST=0.0.0.0 TABLESPLIT_WEB_DIR=/absolute/path/to/out npm run rooms`.
+The default port is 3828. Keep the Mac awake. Guest links grant room access,
+and active rooms are held in memory for 24 hours or until the process exits.
