@@ -5,7 +5,7 @@ import type { FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { BillHeader } from "../../../components/BillHeader";
 import { Button } from "../../../components/Button";
-import { parseAmount, rm } from "../../../lib/money";
+import { parseAmount } from "../../../lib/money";
 import { createWholeBill, startRoom, saveBill } from "../../../lib/practice-room";
 import "./manual.css";
 
@@ -54,16 +54,6 @@ export default function ManualBillPage() {
             required
           />
         </label>
-
-        <div className="manual-split">
-          <span className="manual-split-icon" aria-hidden="true">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 3h5v5M21 3l-7 7M8 21H3v-5M3 21l7-7" /></svg>
-          </span>
-          <span className="manual-split-body">
-            <span>Equal split</span>
-            <small>Shared by everyone who joins.{cents && cents > 0 ? ` ${rm(cents)} in total.` : ""}</small>
-          </span>
-        </div>
 
         <div className="manual-footer">
           {error && <p className="error-message" role="alert">{error}</p>}

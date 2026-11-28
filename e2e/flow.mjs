@@ -434,7 +434,7 @@ await step("11 手动账单：校验空值和非法金额", async () => {
   await page.goto(`${BASE}/new/manual`, { waitUntil: "networkidle" });
   const text = await body();
   expect(text.includes("Enter a bill"), "标题不对");
-  expect(text.includes("Equal split"), "缺少均摊说明");
+  expect(!text.includes("Equal split"), "手动账单页仍显示均摊卡片");
   await page.locator('input[inputmode="decimal"]').fill("abc");
   await clickButton("Continue");
   expect((await body()).includes("Enter the bill total"), "非法金额没有被拦截");
