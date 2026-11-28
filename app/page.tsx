@@ -13,6 +13,7 @@ import { billTitle, listSavedBills, paymentComplete } from "../lib/bill-history"
 import { getCurrentMemberId, isRoomOwner, memberUrl, fileToDataUrl } from "../lib/practice-room";
 import { setPendingReceipt } from "../lib/pending-photo";
 import { canReadReceipts } from "../lib/receipt-ocr";
+import { shared, roomRequest } from "../lib/shared-room";
 
 export default function HomePage() {
   const router = useRouter();
@@ -25,8 +26,19 @@ export default function HomePage() {
       return me && (!b.settled || !me.paid || me.needsReview);
     }));
     refresh();
+    let syncing = false;
+    const sync = async () => {
+      if (syncing || document.hidden) return;
+      syncing = true;
+      try {
+        await Promise.allSettled(listSavedBills().filter(b => shared(b.roomCode) && Date.now() - b.createdAt < 86400000).map(b => roomRequest(b.roomCode)));
+        refresh();
+      } finally { syncing = false; }
+    };
+    void sync();
+    const timer = window.setInterval(sync, 5000);
     window.addEventListener("pageshow",refresh);
-    return () => window.removeEventListener("pageshow",refresh);
+    return () => { clearInterval(timer); window.removeEventListener("pageshow",refresh); };
   }, []);
   const cameraInput = useRef<HTMLInputElement>(null);
   const galleryInput = useRef<HTMLInputElement>(null);

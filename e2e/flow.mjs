@@ -234,7 +234,7 @@ await step("04 邀请：付款人入桌并认领", async () => {
 await step("06 认领：初始 0/4，显示等待付款人", async () => {
   const text = await body();
   expect(text.includes("0 of 4 claimed"), "初始进度不对");
-  expect(text.includes("Waiting for Kai to settle"), "缺少等待状态");
+  expect(text.includes("Finish picking"), "缺少认领完成提示");
   expect(text.includes("4 dishes still need an owner"), "没有提示还差几道菜");
 });
 
@@ -266,7 +266,7 @@ await step("07 表格：成员身份看不到结算按钮", async () => {
   await page.goto(`${BASE}/new/table`, { waitUntil: "networkidle" });
   const ownerShown = await page.getByRole("button", { name: "Settle bill" }).count();
   expect(ownerShown === 1, "这台手机就是付款人，应该能结算");
-  await page.evaluate(() => sessionStorage.removeItem("tablesplit.owner-" + sessionStorage.getItem("tablesplit.active-room")));
+  await page.evaluate(() => { const key = "tablesplit.owner-" + sessionStorage.getItem("tablesplit.active-room"); sessionStorage.removeItem(key); localStorage.removeItem(key); });
   await page.reload({ waitUntil: "networkidle" });
   const text = await body();
   expect(text.includes("Read-only"), "成员视角应该只读");
@@ -279,7 +279,7 @@ await step("07 表格：全部认领后可结算", async () => {
   await page.goto(`${BASE}/new/table`, { waitUntil: "networkidle" });
   const text = await body();
   expect(text.includes("Kai’s table") || text.includes("Kai's table"), "标题不对");
-  expect(text.includes("Everyone has claimed"), "缺少全部认领提示");
+  expect(text.includes("All dishes claimed"), "缺少全部认领提示");
   expect(!(await page.getByRole("button", { name: "Settle bill" }).isDisabled()), "全部认领后 Settle 应该可用");
   await shot("07-table-ready");
 });
@@ -287,7 +287,7 @@ await step("07 表格：全部认领后可结算", async () => {
 /* ---------- 05 join ---------- */
 await step("05 加入：空名字被拦截", async () => {
   // A friend opens the link (same practice phone, no member identity yet).
-  await page.evaluate(() => sessionStorage.removeItem("tablesplit.me-" + sessionStorage.getItem("tablesplit.active-room")));
+  await page.evaluate(() => { const key = "tablesplit.me-" + sessionStorage.getItem("tablesplit.active-room"); sessionStorage.removeItem(key); localStorage.removeItem(key); });
   await page.goto(`${BASE}/b/${ROOM}?room=${roomCode}`, { waitUntil: "networkidle" });
   await clickButton("Join table");
   expect((await body()).includes("Enter your name"), "空名字没有被拦截");
@@ -330,7 +330,7 @@ await step("06 认领：两人共吃一道菜会平分", async () => {
 await step("结算前不能付款，访问付款记录不会标为已付", async () => {
   for (const path of ["pay", "paid"]) {
     await page.goto(`${BASE}/b/${ROOM}/${path}?room=${roomCode}`, { waitUntil: "networkidle" });
-    expect(!(await page.getByRole("button", { name: "I have paid" }).count()), "提前显示付款按钮");
+    expect(!(await page.getByRole("button", { name: "I’ve transferred" }).count()), "提前显示付款按钮");
   }
   const paid = await page.evaluate(() => JSON.parse(localStorage.getItem("tablesplit.bill-" + sessionStorage.getItem("tablesplit.active-room"))).members.some(m => m.paid));
   expect(!paid, "打开付款记录改动了付款状态");
@@ -339,6 +339,7 @@ await step("结算前不能付款，访问付款记录不会标为已付", async
 
 await step("07 表格：结算后进入汇总", async () => {
   await page.getByRole("button", { name: "Settle bill" }).click();
+  await page.getByRole("button", { name: "Confirm and settle" }).click();
   await page.waitForTimeout(800);
   expect(page.url().includes("/new/table/summary"), "没有进入结算汇总");
   const bill = await page.evaluate(() => JSON.parse(localStorage.getItem("tablesplit.bill-" + sessionStorage.getItem("tablesplit.active-room"))));
@@ -399,7 +400,7 @@ await step("09 付款：进入付款页并复制金额", async () => {
 });
 
 await step("09 付款：确认已付后进入 PAID 页", async () => {
-  await clickButton("I have paid");
+  await clickButton("I’ve transferred");
   await page.waitForTimeout(700);
   expect(page.url().includes(`/b/${ROOM}/paid`), "没有进入已付页");
   const text = await body();
@@ -469,7 +470,7 @@ await step("11 手动账单：付款人建桌并邀请", async () => {
 });
 
 await step("11 均摊：第二人加入后各 RM 12.00", async () => {
-  await page.evaluate(() => sessionStorage.removeItem("tablesplit.me-" + sessionStorage.getItem("tablesplit.active-room")));
+  await page.evaluate(() => { const key = "tablesplit.me-" + sessionStorage.getItem("tablesplit.active-room"); sessionStorage.removeItem(key); localStorage.removeItem(key); });
   await page.goto(`${BASE}/b/${ROOM}?room=${roomCode}`, { waitUntil: "networkidle" });
   await page.locator(".join-name input").fill("Aina");
   await clickButton("Join table");
@@ -506,7 +507,7 @@ await step("边界：错误房间号返回 404", async () => {
 });
 
 await step("边界：没加入就打开认领页会给出口", async () => {
-  await page.evaluate(() => sessionStorage.clear());
+  await page.evaluate(() => { const key = "tablesplit.me-" + sessionStorage.getItem("tablesplit.active-room"); localStorage.removeItem(key); sessionStorage.clear(); });
   await page.goto(`${BASE}/b/${ROOM}/dishes?room=${roomCode}`, { waitUntil: "networkidle" });
   expect((await body()).includes("Join the table"), "没有给出加入入口");
 });
