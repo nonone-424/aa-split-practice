@@ -22,6 +22,7 @@ export default function DishesPage() {
   const [bill, setBill] = useState<Bill | null>(null);
   const [memberId, setMemberId] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   const refresh = useCallback(() => {
     const loaded = loadBill(code);
@@ -43,20 +44,37 @@ export default function DishesPage() {
   const mySubtotal = myShare?.subtotalCents ?? 0;
 
   async function toggle(itemId: string) {
-    if (!memberId) return;
+    if (!memberId || busy || me?.ready) return;
     // Read the latest persisted bill so two quick taps never overwrite each other.
     const latest = loadBill(code) ?? bill;
     if (!latest) return;
     if (shared(code)) {
+      setBusy(true);
       try {
         const selected = !latest.members.find(m=>m.id === memberId)?.claims.includes(itemId);
         setBill(await roomRequest(code,"claim",{itemId,selected}));
       } catch { window.alert("Could not update this dish. Check your connection and the table status."); }
+      finally { setBusy(false); }
       return;
     }
     const next = toggleClaim(latest, memberId, itemId);
     saveBill(next);
     setBill({ ...next, members: next.members.map(member => ({ ...member, claims: [...member.claims] })) });
+  }
+
+  async function finishPicking() {
+    if (!bill || !me || busy || bill.settled) return;
+    setBusy(true);
+    try {
+      if (shared(code)) setBill(await roomRequest(code, "ready", {ready: !me.ready}));
+      else {
+        const latest = loadBill(code) ?? bill;
+        const next = {...latest, members: latest.members.map(m => m.id === me.id ? {...m, ready: !me.ready} : m)};
+        saveBill(next);
+        setBill(next);
+      }
+    } catch { window.alert("Could not update your selection status. Try again."); }
+    finally { setBusy(false); }
   }
 
   if (!ready) return <main className="dishes-screen" />;
@@ -100,7 +118,7 @@ export default function DishesPage() {
           return (
             <li key={item.id}>
               <label className={`claim-item ${mine ? "claim-item--mine" : ""} ${claimers.length === 0 ? "claim-item--unclaimed" : ""}`}>
-                <input type="checkbox" checked={mine} disabled={bill.settled} onChange={() => toggle(item.id)} />
+                <input type="checkbox" checked={mine} disabled={bill.settled || me.ready || busy} onChange={() => toggle(item.id)} />
                 <span className="claim-body">
                   <span className="claim-name">{item.name}</span>
                   <span className={`claim-owner ${claimers.length === 0 ? "claim-owner--none" : ""}`}>
@@ -130,13 +148,15 @@ export default function DishesPage() {
         ) : (
           <>
             <div className="claim-waiting" role="status">
-              <span className="claim-waiting-title">Waiting for {payerName} to settle</span>
+              <span className="claim-waiting-title">{me.ready ? `Waiting for ${payerName} to settle` : "Finish picking when you're ready"}</span>
               <span className="claim-waiting-sub">
                 {allClaimed
-                  ? "All dishes are claimed — the table can settle now."
+                  ? "All dishes are claimed."
                   : `${bill.items.length - claimedCount} ${bill.items.length - claimedCount === 1 ? "dish still needs" : "dishes still need"} an owner.`}
               </span>
             </div>
+            <Button disabled={busy} onClick={finishPicking}>{me.ready ? "Edit selections" : "Done picking"}</Button>
+            <Link className="claim-payer-link" href="/">Back to home</Link>
             {isRoomOwner(code) && <Link className="claim-payer-link" href={`/new/table?room=${code}`}>Payer tools — settle the table</Link>}
           </>
         )}

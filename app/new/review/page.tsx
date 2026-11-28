@@ -33,6 +33,7 @@ export default function ReviewReceipt() {
   const [sawLines, setSawLines] = useState<string[]>([]);
   const [editing, setEditing] = useState<ReceiptItem | null>(null);
   const [name, setName] = useState("");
+  const [quantity,setQuantity] = useState("1");
   const [price, setPrice] = useState("");
   const [printed, setPrinted] = useState<number | null>(null);
   const [error, setError] = useState("");
@@ -105,6 +106,7 @@ export default function ReviewReceipt() {
   function openEditor(item?: ReceiptItem) {
     setEditing(item ?? null);
     setName(item?.name ?? "");
+    setQuantity(String(item?.quantity ?? 1));
     setPrice(item ? money(item.cents) : "");
     setError("");
     dialog.current?.showModal();
@@ -117,7 +119,9 @@ export default function ReviewReceipt() {
       setError("Enter a name and a valid price with up to two decimal places.");
       return;
     }
-    const item = { id: editing?.id ?? `item-${crypto.randomUUID()}`, name: name.trim(), cents: Math.round(amount * 100) };
+    const count = Number(quantity);
+    if (!Number.isInteger(count) || count < 1 || count > 100) { setError("Enter 1 to 100 servings."); return; }
+    const item = { quantity:count, id: editing?.id ?? `item-${crypto.randomUUID()}`, name: name.trim(), cents: Math.round(amount * 100) };
     setAdjustment("");
     setItems(current => editing ? current.map(row => row.id === editing.id ? item : row) : [...current, item]);
     dialog.current?.close();
@@ -195,7 +199,8 @@ export default function ReviewReceipt() {
         <form onSubmit={saveItem}>
           <h2>{editing ? "Edit item" : "Add item"}</h2>
           <label>Item name<input autoFocus value={name} onChange={e => setName(e.target.value)} required /></label>
-          <label>Price (RM)<input inputMode="decimal" value={price} onChange={e => setPrice(e.target.value)} required /></label>
+          <label>Line total (RM)<input inputMode="decimal" value={price} onChange={e => setPrice(e.target.value)} required /></label>
+          <label>Servings<input type="number" min="1" max="100" value={quantity} onChange={e=>setQuantity(e.target.value)} required /></label>
           {error && <p className="error-message" role="alert">{error}</p>}
           <Button type="submit">Save item</Button>
           {editing && <Button variant="text" onClick={() => { setItems(rows => rows.filter(row => row.id !== editing.id)); setAdjustment(""); dialog.current?.close(); }}>Remove item</Button>}

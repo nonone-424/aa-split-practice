@@ -1,4 +1,4 @@
-import { payerMemberId } from "./bill";
+import { payerMemberId, portionItems } from "./bill";
 import type { Bill, BillItem, Member } from "./bill";
 
 export const PRACTICE_ROOM_CODE = "K7M4";
@@ -133,6 +133,7 @@ const ownerKey = (code: string) => `tablesplit.owner-${code}`;
 /** Only the phone that created the room may settle or see the payer summary. */
 export function setRoomOwner(code: string): void {
   try {
+    localStorage.setItem(ownerKey(code), "1");
     sessionStorage.setItem(ownerKey(code), "1");
   } catch {
     // Ownership only matters for this session.
@@ -141,7 +142,7 @@ export function setRoomOwner(code: string): void {
 
 export function isRoomOwner(code: string): boolean {
   try {
-    return sessionStorage.getItem(ownerKey(code)) === "1";
+    return (localStorage.getItem(ownerKey(code)) ?? sessionStorage.getItem(ownerKey(code))) === "1";
   } catch {
     return false;
   }
@@ -149,6 +150,7 @@ export function isRoomOwner(code: string): boolean {
 
 export function setCurrentMemberId(code: string, memberId: string): void {
   try {
+    localStorage.setItem(meKey(code), memberId);
     sessionStorage.setItem(meKey(code), memberId);
   } catch {
     // Identity only matters for the current practice session.
@@ -157,7 +159,7 @@ export function setCurrentMemberId(code: string, memberId: string): void {
 
 export function getCurrentMemberId(code: string): string | null {
   try {
-    return sessionStorage.getItem(meKey(code));
+    return (localStorage.getItem(meKey(code)) ?? sessionStorage.getItem(meKey(code)));
   } catch {
     return null;
   }
@@ -167,6 +169,7 @@ export function toggleClaim(bill: Bill, memberId: string, itemId: string): Bill 
   if (bill.settled) return bill;
   const member = bill.members.find(entry => entry.id === memberId);
   if (!member) return bill;
+  member.ready = false;
   member.claims = member.claims.includes(itemId)
     ? member.claims.filter(id => id !== itemId)
     : [...member.claims, itemId];
@@ -179,14 +182,14 @@ export function membersClaiming(bill: Bill, itemId: string): Member[] {
 
 export function markPaid(bill: Bill, memberId: string, paid: boolean): Bill {
   const member = bill.members.find(entry => entry.id === memberId);
-  if (bill.settled && member && member.id !== payerMemberId(bill)) member.paid = paid;
+  if (bill.settled && member && member.id !== payerMemberId(bill)) { member.paid = paid; if (!paid) member.needsReview = false; }
   return bill;
 }
 
 export function applyReviewItems(items: BillItem[], charges: {
   serviceCents: number; sstCents: number; receiptTotalCents: number;
 }, adjustmentMode: Bill["adjustmentMode"]) {
-  const bill = { ...createBill(items, startRoom()), ...charges, adjustmentMode };
+  const bill = { ...createBill(portionItems(items), startRoom()), ...charges, adjustmentMode };
   saveBill(bill);
   return bill;
 }

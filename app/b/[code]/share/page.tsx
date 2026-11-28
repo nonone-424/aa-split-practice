@@ -80,7 +80,7 @@ export default function SharePage() {
       />
 
       <section className={`share-banner ${me.paid ? "share-banner--paid" : ""}`} aria-label="Amount due">
-        <p className="share-banner-label">{!bill.settled ? "Estimated share" : payer ? "Your own share" : me.paid ? `Marked paid to ${payerName}` : `You owe ${payerName}`}</p>
+        <p className="share-banner-label">{!bill.settled ? "Estimated share" : payer ? "Your own share" : me.needsReview ? "Transfer needs review" : me.paid ? `Transfer reported to ${payerName}` : `You owe ${payerName}`}</p>
         <p className="share-banner-amount">{rm(share.totalCents)}</p>
       </section>
 
@@ -127,7 +127,7 @@ export default function SharePage() {
         {payer ? <Button onClick={() => router.push(bill.settled ? `/new/table/summary?room=${code}` : `/new/table?room=${code}`)}>View table progress</Button> :
           !bill.settled ? <p role="status">Waiting for {payerName} to settle the bill.</p> : me.paid ? (
           <>
-            <p className="share-paid" role="status">You marked your share as paid.</p>
+            <p className="share-paid" role="status">{me.needsReview ? "Check your transfer receipt and contact the payer." : "Your transfer update has been shared."}</p>
             <Button variant="secondary" onClick={() => router.push(memberUrl(code, "/paid"))}>View payment record</Button>
           </>
         ) : (

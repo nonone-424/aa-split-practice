@@ -1,4 +1,8 @@
+"use client";
 import Link from "next/link";
+import { useEffect, useState } from "react";
+import { lastRoomSync } from "../lib/shared-room";
+import { activeRoomCode } from "../lib/practice-room";
 
 export function BillHeader({ backHref, backLabel, title, description, navigationTitle = "New bill" }: {
   backHref: string;
@@ -7,6 +11,17 @@ export function BillHeader({ backHref, backLabel, title, description, navigation
   description: string;
   navigationTitle?: string;
 }) {
+  const [syncMessage, setSyncMessage] = useState("");
+  useEffect(() => {
+    const update = (event: Event) => {
+      const detail = (event as CustomEvent).detail;
+      if (!detail || detail.code !== activeRoomCode()) return;
+      const last = lastRoomSync(detail.code);
+      setSyncMessage(detail.ok ? "" : `Connection unavailable. ${last ? `Last synced ${new Date(last).toLocaleTimeString()}.` : "Waiting to sync."}`);
+    };
+    window.addEventListener("tablesplit-sync",update);
+    return () => window.removeEventListener("tablesplit-sync",update);
+  }, []);
   return (
     <>
       <header className="bill-navigation">
@@ -15,6 +30,7 @@ export function BillHeader({ backHref, backLabel, title, description, navigation
         </Link>
         <span>{navigationTitle}</span>
       </header>
+      {syncMessage && <p className="sync-message" role="status">{syncMessage}</p>}
       <section className="bill-heading">
         <h1>{title}</h1>
         {description ? <p>{description}</p> : null}

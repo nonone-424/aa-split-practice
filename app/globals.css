@@ -129,3 +129,7 @@ body {
 }
 
 .home-history { margin-left: auto; color: var(--blue); font-size: 14px; font-weight: 600; padding: 10px 0; }
+.continue-room { display: flex; flex-direction: column; gap: 5px; padding: 14px 16px; margin: 12px 0; border: 1px solid #d8ddeb; border-radius: 14px; color: var(--blue); text-decoration: none; }
+.continue-room span { font-size: 13px; }
+.sync-message { padding: 10px 14px; background: #fff2d6; color: #704700; font-size: 13px; border-radius: 10px; }
+.transfer-review { display: block; padding: 8px 0; color: var(--blue); font-size: 13px; text-decoration: underline; }

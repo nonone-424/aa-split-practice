@@ -5,7 +5,7 @@ import Link from "next/link";
 import { BillHeader } from "../../../components/BillHeader";
 import { computeSplit, payerMemberId, type Bill } from "../../../lib/bill";
 import { billTitle, paymentComplete } from "../../../lib/bill-history";
-import { loadBill } from "../../../lib/practice-room";
+import { loadBill, isRoomOwner } from "../../../lib/practice-room";
 import { useResume } from "../../../lib/use-resume";
 import { rm } from "../../../lib/money";
 import "../../new/table/summary/summary.css";
@@ -27,10 +27,10 @@ export default function BillRecord() {
     {bill === null && <p>No saved record for this bill on this device.</p>}
     {bill && split && <>
       <div className="summary-total"><span>Table total</span><strong>{rm(bill.receiptTotalCents)}</strong></div>
-      <p className="summary-note">{paymentComplete(bill) ? "All shares marked paid" : "Awaiting payments"} · Paid upfront by {bill.payer.name}</p>
+      <p className="summary-note">{paymentComplete(bill) ? "All transfer updates received" : "Awaiting transfers"} · Paid upfront by {bill.payer.name}</p>
       <section className="summary-who"><h2>Everyone’s share</h2><ul>
         {bill.members.map(member => <li key={member.id}><span>{member.name}<small className="history-meta">
-          {member.id === payerMemberId(bill) ? "Paid upfront" : member.paid ? "Marked paid" : "Payment pending"}
+          {member.id === payerMemberId(bill) ? "Paid upfront" : member.needsReview ? "Needs review" : member.paid ? "Transfer reported" : "Payment pending"}
         </small></span><strong>{rm(split.shares.find(s => s.memberId === member.id)?.totalCents ?? 0)}</strong></li>)}
       </ul></section>
       <section className="summary-who"><h2>{bill.mode === "equal" ? "Bill breakdown" : "Dishes and prices"}</h2><ul>
@@ -41,6 +41,6 @@ export default function BillRecord() {
           <li key={label}><span>{label}</span><strong>{rm(amount)}</strong></li>)}
       </ul></section>
     </>}
-    <div className="summary-footer"><Link href="/" replace className="button button--primary">Back to home</Link></div>
+    <div className="summary-footer">{bill && isRoomOwner(bill.roomCode) && <Link href={`/new/table/summary?room=${bill.roomCode}`} className="button button--secondary">Manage transfers</Link>}<Link href="/" replace className="button button--primary">Back to home</Link></div>
   </main>;
 }

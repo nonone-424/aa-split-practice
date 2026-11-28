@@ -19,7 +19,7 @@ export default function TablePage() {
   const [busy, setBusy] = useState(false);
   const [owner, setOwner] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
-  const [confirmation, setConfirmation] = useState({ snapshot: "", count: 0 });
+  const [confirmation, setConfirmation] = useState({ snapshot: "", count: 0, unfinished: 0 });
 
   const refresh = useCallback(() => {
     setBill(loadBill(activeRoomCode()));
@@ -40,9 +40,10 @@ export default function TablePage() {
     setBill(latest);
     if (!latest || latest.settled || !latest.members.length) { dialog.current?.close(); return; }
     const ids = computeSplit(latest).unclaimedItemIds;
-    const snapshot = JSON.stringify([latest.createdAt, latest.members.map(m => m.id), latest.items.filter(i => ids.includes(i.id))]);
-    if (ids.length && (!confirmed || snapshot !== confirmation.snapshot)) {
-      setConfirmation({ snapshot, count: ids.length });
+    const unfinished = latest.mode === "equal" ? [] : latest.members.filter(m => !m.ready).map(m => m.id);
+    const snapshot = JSON.stringify([latest.createdAt, latest.members, latest.items.filter(i => ids.includes(i.id))]);
+    if ((ids.length || unfinished.length) && (!confirmed || snapshot !== confirmation.snapshot)) {
+      setConfirmation({ snapshot, count: ids.length, unfinished: unfinished.length });
       if (!dialog.current?.open) dialog.current?.showModal();
       return;
     }
@@ -50,7 +51,7 @@ export default function TablePage() {
     setBusy(true);
     if (shared(latest.roomCode)) {
       try {
-        await roomRequest(latest.roomCode,"settle",{ids,members:latest.members.map(m=>m.id)});
+        await roomRequest(latest.roomCode,"settle",{ids,members:latest.members.map(m=>m.id),unfinished});
         router.push(`/new/table/summary?room=${latest.roomCode}`);
       } catch { setBusy(false); window.alert("Could not settle. Refresh the table and try again."); }
       return;
@@ -93,6 +94,7 @@ export default function TablePage() {
 
       {!equal && (
         <>
+          <p className="table-strip table-strip--ok">{bill.members.filter(m => m.ready).length} of {bill.members.length} finished picking</p>
           <div className="claim-progress table-progress">
             <span className="claim-progress-names">{bill.members.map(member => member.name).slice(0, 2).join(" + ") || payerName}</span>
             <span className="claim-progress-count">{claimedCount} of {bill.items.length} claimed</span>
@@ -122,7 +124,7 @@ export default function TablePage() {
               {unclaimed.length} {unclaimed.length === 1 ? "item still needs" : "items still need"} an owner.
             </p>
           ) : (
-            <p className="table-strip table-strip--ok">{bill.tableSharedItemIds?.length ? "All dishes are included in the split." : "Everyone has claimed their dishes."}</p>
+            <p className="table-strip table-strip--ok">{bill.tableSharedItemIds?.length ? "All dishes are included in the split." : "All dishes claimed."}</p>
           )}
         </>
       )}
@@ -175,9 +177,9 @@ export default function TablePage() {
         )}
       </div>
       <dialog ref={dialog} className="settle-confirm" aria-labelledby="settle-title" aria-describedby="settle-message">
-        <h2 id="settle-title">Split unclaimed dishes?</h2>
-        <p id="settle-message">{confirmation.count === 1 ? "1 dish is unclaimed. Its cost" : `${confirmation.count} dishes are unclaimed. Their cost`} will be split equally among everyone at the table.</p>
-        <Button onClick={() => settle(true)}>Split equally and settle</Button>
+        <h2 id="settle-title">Settle this table?</h2>
+        <p id="settle-message">{confirmation.count > 0 && `${confirmation.count} unclaimed dishes will be split equally among everyone. `}{confirmation.unfinished > 0 && `${confirmation.unfinished} members are still picking.`}</p>
+        <Button onClick={() => settle(true)}>Confirm and settle</Button>
         <Button variant="secondary" onClick={() => dialog.current?.close()}>Cancel</Button>
       </dialog>
     </main>

@@ -7,6 +7,8 @@ export type Member = {
   /** Item ids this member has claimed. */
   claims: string[];
   paid: boolean;
+  ready?: boolean;
+  needsReview?: boolean;
 };
 
 export type BillMode = "dishes" | "equal";
@@ -81,6 +83,20 @@ export function distributeRemainder(total: number, weights: number[], offset = 0
 export function payerMemberId(bill: Bill) {
   if (bill.payer.memberId !== undefined) return bill.payer.memberId;
   return bill.members.find(member => member.name === bill.payer.name)?.id ?? null;
+}
+
+/** Each serving can be claimed individually or shared by several diners. */
+export function portionItems(items: BillItem[]): BillItem[] {
+  return items.flatMap(item => {
+    const count = item.quantity ?? 1;
+    if (!Number.isSafeInteger(count) || count <= 1 || count > 100) return [item];
+    const base = Math.floor(item.cents / count);
+    return Array.from({length:count}, (_,i) => ({
+      id: item.id + "-portion-" + (i+1),
+      name: item.name + " · " + (i+1) + "/" + count,
+      cents: base + (i < item.cents % count ? 1 : 0),
+    }));
+  });
 }
 
 export function computeSplit(bill: Bill): SplitResult {

@@ -113,7 +113,7 @@ export default function PayPage() {
 
       <div className="pay-footer">
         <p className="pay-note">Only mark this after you have transferred the money.</p>
-        <Button onClick={pay} disabled={busy}>I have paid</Button>
+        <Button onClick={pay} disabled={busy}>I’ve transferred</Button>
       </div>
     </main>
   );

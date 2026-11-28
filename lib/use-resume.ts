@@ -20,7 +20,7 @@ export function useResume(refresh: () => void) {
       if (pending || document.hidden || !shared(code)) return;
       pending = true;
       try { await roomRequest(code); if (!stopped) refresh(); }
-      catch { /* Retain the last snapshot until the connection returns. */ }
+      catch { if (!stopped) window.dispatchEvent(new CustomEvent("tablesplit-sync", {detail:{code,ok:false}})); }
       finally { pending = false; }
     };
     void poll();

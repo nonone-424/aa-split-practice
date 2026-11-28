@@ -85,7 +85,7 @@ export default function PaidPage() {
         backHref={memberUrl(code, "/share")}
         backLabel="Back to your share"
         navigationTitle={`Room ${bill.roomCode}`}
-        title="Marked as paid"
+        title="Transfer reported"
         description=""
       />
 
@@ -98,7 +98,7 @@ export default function PaidPage() {
         <p className="paid-amount">{rm(share.totalCents)}</p>
       </section>
 
-      <p className="paid-note">You marked your share as paid. {payerName} still has to confirm the transfer in their account.</p>
+      <p className="paid-note">{me.needsReview ? `${payerName} flagged this transfer for review. Check your transfer receipt and contact them.` : `Your transfer update has been shared with ${payerName}. You can return home.`}</p>
 
       <div className="paid-footer">
         <Button onClick={() => router.replace("/")}>Done · Back to home</Button>

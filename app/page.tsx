@@ -8,12 +8,26 @@ import { Button } from "../components/Button";
 import { ReceiptIllustration } from "../components/ReceiptIllustration";
 import { HomeIcon } from "../components/HomeIcons";
 import { isNativeApp, nativePhoto } from "../lib/native-photo";
-import { fileToDataUrl } from "../lib/practice-room";
+import type { Bill } from "../lib/bill";
+import { billTitle, listSavedBills, paymentComplete } from "../lib/bill-history";
+import { getCurrentMemberId, isRoomOwner, memberUrl, fileToDataUrl } from "../lib/practice-room";
 import { setPendingReceipt } from "../lib/pending-photo";
 import { canReadReceipts } from "../lib/receipt-ocr";
 
 export default function HomePage() {
   const router = useRouter();
+  const [ongoing, setOngoing] = useState<Bill[]>([]);
+  useEffect(() => {
+    const refresh = () => setOngoing(listSavedBills().filter(b => {
+      if (!b.payer.name) return false;
+      const me = b.members.find(m=>m.id===getCurrentMemberId(b.roomCode));
+      if (isRoomOwner(b.roomCode)) return !b.settled || !paymentComplete(b) || b.members.some(m=>m.needsReview);
+      return me && (!b.settled || !me.paid || me.needsReview);
+    }));
+    refresh();
+    window.addEventListener("pageshow",refresh);
+    return () => window.removeEventListener("pageshow",refresh);
+  }, []);
   const cameraInput = useRef<HTMLInputElement>(null);
   const galleryInput = useRef<HTMLInputElement>(null);
   const [photo, setPhoto] = useState<File | null>(null);
@@ -90,6 +104,11 @@ export default function HomePage() {
         <Link className="home-history" href="/history">Bill history</Link>
       </header>
 
+      {ongoing.map(b => <Link className="continue-room" key={b.roomCode} href={isRoomOwner(b.roomCode)
+        ? `/new/table${b.settled ? "/summary" : ""}?room=${b.roomCode}`
+        : memberUrl(b.roomCode,b.settled || b.mode === "equal" ? "/share" : "/dishes")}>
+        <strong>Continue bill</strong><span>{billTitle(b)} · {b.settled ? "Transfers" : b.mode === "equal" ? "Open table" : "Picking dishes"} ›</span>
+      </Link>)}
       <section className="intro">
         <h1>Split the<br />bill.</h1>
         <p>Snap a receipt. Pick what you ate.</p>

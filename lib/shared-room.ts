@@ -1,6 +1,6 @@
 import { Capacitor, CapacitorHttp } from "@capacitor/core";
 import type { Bill } from "./bill";
-import { memberUrl, saveBill, setCurrentMemberId } from "./practice-room";
+import { memberUrl, saveBill, loadBill, setCurrentMemberId } from "./practice-room";
 
 const prefix = (code: string) => "tablesplit.shared." + code;
 const revisions = new Map<string, number>();
@@ -41,7 +41,13 @@ export async function roomRequest(code: string, action = "", data?: unknown) {
     saveBill(result.bill);
     if (result.memberId) setCurrentMemberId(code,result.memberId);
   }
-  return result.bill as Bill;
+  localStorage.setItem(prefix(code) + ".lastSync", String(Date.now()));
+  window.dispatchEvent(new CustomEvent("tablesplit-sync", {detail:{code, ok:true}}));
+  return loadBill(code) ?? result.bill as Bill;
+}
+
+export function lastRoomSync(code: string) {
+  return Number(localStorage.getItem(prefix(code) + ".lastSync")) || 0;
 }
 
 export async function publishRoom(bill: Bill) {

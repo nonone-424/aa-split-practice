@@ -8,7 +8,8 @@ import { payerMemberId, computeSplit } from "../../../../lib/bill";
 import type { Bill } from "../../../../lib/bill";
 import { paymentComplete } from "../../../../lib/bill-history";
 import { rm } from "../../../../lib/money";
-import { memberUrl, isRoomOwner, loadBill, activeRoomCode } from "../../../../lib/practice-room";
+import { memberUrl, isRoomOwner, loadBill, activeRoomCode, saveBill } from "../../../../lib/practice-room";
+import { shared, roomRequest } from "../../../../lib/shared-room";
 import { useResume } from "../../../../lib/use-resume";
 import "./summary.css";
 
@@ -16,6 +17,7 @@ export default function BillSummaryPage() {
   const router = useRouter();
   const [bill, setBill] = useState<Bill | null>(null);
   const [ready, setReady] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   const refresh = useCallback(() => {
     const loaded = loadBill(activeRoomCode());
@@ -29,6 +31,21 @@ export default function BillSummaryPage() {
   useResume(refresh);
 
   const split = useMemo(() => (bill ? computeSplit(bill) : null), [bill]);
+
+  async function reviewTransfer(memberId: string, flag: boolean) {
+    if (!bill || busy || !isRoomOwner(bill.roomCode)) return;
+    setBusy(true);
+    try {
+      if (shared(bill.roomCode)) setBill(await roomRequest(bill.roomCode,"review",{memberId,flag}));
+      else {
+        const latest = loadBill(bill.roomCode) ?? bill;
+        const next = {...latest, members:latest.members.map(m => m.id === memberId ? {...m, needsReview:flag} : m)};
+        saveBill(next);
+        setBill(next);
+      }
+    } catch { window.alert("Could not update this transfer. Try again."); }
+    finally { setBusy(false); }
+  }
 
   if (!ready) return <main className="summary-screen" />;
 
@@ -59,19 +76,19 @@ export default function BillSummaryPage() {
         <strong>{rm(bill.receiptTotalCents)}</strong>
       </div>
 
-      <div className="summary-total"><span>Still to receive</span><strong>{rm(split.shares.reduce((sum, share) =>
+      <div className="summary-total"><span>Awaiting transfer updates</span><strong>{rm(split.shares.reduce((sum, share) =>
         share.memberId === payerMemberId(bill) || bill.members.find(member => member.id === share.memberId)?.paid ? sum : sum + share.totalCents, 0))}</strong></div>
 
-      {paymentComplete(bill) && <p className="summary-note" role="status">All shares marked paid.</p>}
+      <p className="summary-note" role="status">{bill.members.filter(m => m.id !== payerMemberId(bill) && m.paid).length} of {bill.members.filter(m => m.id !== payerMemberId(bill)).length} transfers reported. {paymentComplete(bill) && "All transfer updates received."} {bill.members.some(m=>m.needsReview) && "Some transfers need review."}</p>
       <section className="summary-who" aria-label="Who owes what">
         <h2>Who owes what</h2>
         <ul>
           {bill.members.map((member) => {
             const share = split.shares.find(entry => entry.memberId === member.id);
-            const role = member.id === payerMemberId(bill) ? "You paid" : member.paid ? "Marked paid" : "To pay you";
+            const role = member.id === payerMemberId(bill) ? "You paid" : member.needsReview ? "Needs review" : member.paid ? "Transfer reported" : "Awaiting transfer";
             return (
               <li key={member.id}>
-                <span className="summary-name">{member.name}<small> · {role}</small></span>
+                <span className="summary-name">{member.name}<small> · {role}</small>{member.id !== payerMemberId(bill) && member.paid && <button className="transfer-review" disabled={busy} onClick={() => reviewTransfer(member.id,!member.needsReview)}>{member.needsReview ? "Resolve review" : "Flag for review"}</button>}</span>
                 <span className="summary-value">{rm(share?.totalCents ?? 0)}</span>
               </li>
             );
