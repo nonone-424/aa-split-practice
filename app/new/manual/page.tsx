@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { BillHeader } from "../../../components/BillHeader";
 import { Button } from "../../../components/Button";
 import { parseAmount, rm } from "../../../lib/money";
-import { createWholeBill, PRACTICE_ROOM_CODE, saveBill } from "../../../lib/practice-room";
+import { createWholeBill, startRoom, saveBill } from "../../../lib/practice-room";
 import "./manual.css";
 
 export default function ManualBillPage() {
@@ -22,7 +22,7 @@ export default function ManualBillPage() {
       setError("Enter the bill total, for example 24.00.");
       return;
     }
-    saveBill(createWholeBill(cents, description.trim(), PRACTICE_ROOM_CODE));
+    saveBill(createWholeBill(cents, description.trim(), startRoom()));
     router.push("/new/payer?manual=1");
   }
 

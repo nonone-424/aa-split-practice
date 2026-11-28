@@ -7,6 +7,8 @@ import { ReceiptIllustration } from "../../../components/ReceiptIllustration";
 import { BillHeader } from "../../../components/BillHeader";
 import { Button } from "../../../components/Button";
 import { isNativeApp, nativePhoto } from "../../../lib/native-photo";
+import { fileToDataUrl } from "../../../lib/practice-room";
+import { setPendingReceipt } from "../../../lib/pending-photo";
 import "./retry.css";
 
 export default function RetryScanPage() {
@@ -14,7 +16,7 @@ export default function RetryScanPage() {
   const input = useRef<HTMLInputElement>(null);
   const [error, setError] = useState("");
 
-  function retake(event: ChangeEvent<HTMLInputElement>) {
+  async function retake(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
@@ -22,13 +24,17 @@ export default function RetryScanPage() {
       setError("Choose a photo of the receipt.");
       return;
     }
-    // Recognition is not connected yet, so a fresh photo continues to the review screen.
+    try { await review(file); } catch { setError("Could not read that photo. Try another one."); }
+  }
+
+  async function review(file: File) {
+    setPendingReceipt({ dataUrl: await fileToDataUrl(file), name: file.name });
     router.push("/new/review");
   }
 
   async function openCamera() {
     if (!isNativeApp()) { input.current?.click(); return; }
-    try { if (await nativePhoto("camera")) router.push("/new/review"); }
+    try { const file = await nativePhoto("camera"); if (file) await review(file); }
     catch { setError("Could not open the camera. Check permissions in Settings."); }
   }
 

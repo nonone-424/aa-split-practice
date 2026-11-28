@@ -17,9 +17,11 @@ export function useResume(refresh: () => void) {
     const onVisible = () => {
       if (document.visibilityState === "visible") refresh();
     };
+    window.addEventListener("storage", refresh);
     window.addEventListener("pageshow", onPageShow);
     document.addEventListener("visibilitychange", onVisible);
     return () => {
+      window.removeEventListener("storage", refresh);
       window.removeEventListener("pageshow", onPageShow);
       document.removeEventListener("visibilitychange", onVisible);
     };

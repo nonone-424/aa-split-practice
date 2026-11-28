@@ -43,3 +43,9 @@
 .receipt-editor input { width: 100%; padding: 12px; border: 1px solid #b9bfce; border-radius: 8px; background: #fff; font: inherit; font-weight: 400; }
 .review-fallback { margin: 12px 0 0; font-size: 13px; line-height: 18px; color: #4a526d; text-align: center; }
 .review-fallback a { color: var(--blue); font-weight: 600; }
+
+.review-warning { display: block; color: var(--error); }
+.review-charges label { display: flex; align-items: center; justify-content: space-between; margin: 6px 0; gap: 8px; }
+.review-charges input { width: 95px; text-align: right; padding: 8px; border: 1px solid #b9bfce; border-radius: 6px; }
+.review-adjustment { margin-top: 12px; padding: 12px; border: 1px solid #b9bfce; border-radius: 8px; }
+.review-adjustment label { display: block; padding: 8px 0; }

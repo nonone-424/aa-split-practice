@@ -1,20 +1,20 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 import { BillHeader } from "../../../../components/BillHeader";
 import { Button } from "../../../../components/Button";
-import { computeSplit, distributeRemainder, shareFor } from "../../../../lib/bill";
+import { payerMemberId, computeSplit, distributeRemainder, shareFor } from "../../../../lib/bill";
 import type { Bill } from "../../../../lib/bill";
 import { money, rm } from "../../../../lib/money";
-import { getCurrentMemberId, loadBill, membersClaiming } from "../../../../lib/practice-room";
+import { getCurrentMemberId, memberUrl, loadBill, membersClaiming } from "../../../../lib/practice-room";
 import { useResume } from "../../../../lib/use-resume";
 import "./share.css";
 
 export default function SharePage() {
-  const params = useParams<{ code: string }>();
+
   const router = useRouter();
-  const code = (params?.code ?? "").toString().toUpperCase();
+  const code = useSearchParams().get("room") || "K7M4";
   const [bill, setBill] = useState<Bill | null>(null);
   const [memberId, setMemberId] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(true);
@@ -42,7 +42,7 @@ export default function SharePage() {
       .filter(item => me.claims.includes(item.id))
       .map(item => {
         const claimers = membersClaiming(bill, item.id);
-        const parts = distributeRemainder(item.cents, claimers.map(() => 1));
+        const parts = distributeRemainder(item.cents, claimers.map(() => 1), bill.items.indexOf(item));
         const index = claimers.findIndex(member => member.id === me.id);
         return {
           id: item.id,
@@ -59,27 +59,28 @@ export default function SharePage() {
   if (!bill || !me || !share) {
     return (
       <main className="share-screen">
-        <BillHeader backHref={`/b/${code}`} backLabel="Back to the table" navigationTitle={`Room ${code}`} title="Your share" description="Join the table and pick your dishes first." />
-        <div className="share-empty"><Button onClick={() => router.push(`/b/${code}`)}>Join the table</Button></div>
+        <BillHeader backHref={memberUrl(code)} backLabel="Back to the table" navigationTitle={`Room ${code}`} title="Your share" description="Join the table and pick your dishes first." />
+        <div className="share-empty"><Button onClick={() => router.push(memberUrl(code))}>Join the table</Button></div>
       </main>
     );
   }
 
   const payerName = bill.payer.name || "the payer";
+  const payer = me.id === payerMemberId(bill);
   const equal = bill.mode === "equal";
 
   return (
     <main className="share-screen">
       <BillHeader
-        backHref={`/b/${code}/dishes`}
-        backLabel="Back to your dishes"
+        backHref={memberUrl(code, equal || bill.settled ? "" : "/dishes")}
+        backLabel={equal || bill.settled ? "Back to the table" : "Back to your dishes"}
         navigationTitle={`Room ${bill.roomCode}`}
         title="Your share"
         description=""
       />
 
       <section className={`share-banner ${me.paid ? "share-banner--paid" : ""}`} aria-label="Amount due">
-        <p className="share-banner-label">{me.paid ? `Marked paid to ${payerName}` : `You owe ${payerName}`}</p>
+        <p className="share-banner-label">{!bill.settled ? "Estimated share" : payer ? "Your own share" : me.paid ? `Marked paid to ${payerName}` : `You owe ${payerName}`}</p>
         <p className="share-banner-amount">{rm(share.totalCents)}</p>
       </section>
 
@@ -104,10 +105,11 @@ export default function SharePage() {
           <ul>
             {lines.map(line => (
               <li key={line.id}>
-                <span>{line.name}{line.ways > 1 ? <em> · ½ share</em> : null}</span>
+                <span>{line.name}{line.ways > 1 ? <em> · 1/{line.ways} share</em> : null}</span>
                 <span className="share-value">{money(line.cents)}</span>
               </li>
             ))}
+            {share.adjustmentCents !== 0 && <li><span>Receipt difference</span><span className="share-value">{money(share.adjustmentCents)}</span></li>}
             {share.serviceCents > 0 && <li><span>Service charge</span><span className="share-value">{money(share.serviceCents)}</span></li>}
             {share.sstCents > 0 && <li><span>SST</span><span className="share-value">{money(share.sstCents)}</span></li>}
           </ul>
@@ -122,13 +124,14 @@ export default function SharePage() {
       )}
 
       <div className="share-footer">
-        {me.paid ? (
+        {payer ? <Button onClick={() => router.push(bill.settled ? `/new/table/summary?room=${code}` : `/new/table?room=${code}`)}>View table progress</Button> :
+          !bill.settled ? <p role="status">Waiting for {payerName} to settle the bill.</p> : me.paid ? (
           <>
             <p className="share-paid" role="status">You marked your share as paid.</p>
-            <Button variant="secondary" onClick={() => router.push("/new/table/summary")}>View bill summary</Button>
+            <Button variant="secondary" onClick={() => router.push(memberUrl(code, "/paid"))}>View payment record</Button>
           </>
         ) : (
-          <Button onClick={() => router.push(`/b/${code}/pay`)}>Pay {payerName} {rm(share.totalCents)}</Button>
+          <Button onClick={() => router.push(memberUrl(code, "/pay"))}>Pay {payerName} {rm(share.totalCents)}</Button>
         )}
       </div>
     </main>

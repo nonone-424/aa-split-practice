@@ -1,9 +1,25 @@
+import { payerMemberId } from "./bill";
 import type { Bill, BillItem, Member } from "./bill";
 
 export const PRACTICE_ROOM_CODE = "K7M4";
 
-/** Line used when the scanned items do not add up to the receipt total. */
-export const UNSCANNED_ITEM_ID = "unscanned-line";
+export function activeRoomCode() {
+  return new URLSearchParams(window.location.search).get("room") || sessionStorage.getItem("tablesplit.active-room") || PRACTICE_ROOM_CODE;
+}
+
+export function startRoom() {
+  let code: string;
+  do {
+    code = Array.from(crypto.getRandomValues(new Uint8Array(4)), n => n.toString(16).padStart(2, "0")).join("").toUpperCase();
+  } while (loadBill(code));
+  sessionStorage.setItem("tablesplit.active-room", code);
+  return code;
+}
+
+// The bundled iOS app has one statically exported member route.
+export function memberUrl(code: string, page = "") {
+  return `/b/${PRACTICE_ROOM_CODE}${page}?${new URLSearchParams({ room: code })}`;
+}
 
 export const MEMBER_COLOURS = [
   { label: "Blue", value: "#2948B8" },
@@ -101,26 +117,14 @@ export function ensureBill(code = PRACTICE_ROOM_CODE): Bill {
   return created;
 }
 
-let memberSequence = 0;
 export function newMemberId(): string {
-  memberSequence += 1;
-  return `member-${Date.now().toString(36)}-${memberSequence}`;
+  return `member-${crypto.randomUUID()}`;
 }
 
 export function addMember(bill: Bill, name: string, colour: string): Member {
   const trimmed = name.trim();
-  const existing = bill.members.find(member => member.name.toLowerCase() === trimmed.toLowerCase());
-  if (existing) {
-    existing.colour = colour;
-    return existing;
-  }
   const member: Member = { id: newMemberId(), name: trimmed, colour, claims: [], paid: false };
   bill.members.push(member);
-  // Whatever the receipt shows but the scanner missed belongs to whoever paid.
-  const gapLine = bill.items.find(item => item.id === UNSCANNED_ITEM_ID);
-  if (gapLine && trimmed.toLowerCase() === bill.payer.name.trim().toLowerCase() && !member.claims.includes(gapLine.id)) {
-    member.claims.push(gapLine.id);
-  }
   return member;
 }
 
@@ -160,6 +164,7 @@ export function getCurrentMemberId(code: string): string | null {
 }
 
 export function toggleClaim(bill: Bill, memberId: string, itemId: string): Bill {
+  if (bill.settled) return bill;
   const member = bill.members.find(entry => entry.id === memberId);
   if (!member) return bill;
   member.claims = member.claims.includes(itemId)
@@ -174,45 +179,16 @@ export function membersClaiming(bill: Bill, itemId: string): Member[] {
 
 export function markPaid(bill: Bill, memberId: string, paid: boolean): Bill {
   const member = bill.members.find(entry => entry.id === memberId);
-  if (member) member.paid = paid;
+  if (bill.settled && member && member.id !== payerMemberId(bill)) member.paid = paid;
   return bill;
 }
 
-/** Re-applies edited receipt lines while keeping the room identity intact. */
-export function applyReviewItems(
-  items: BillItem[],
-  code = PRACTICE_ROOM_CODE,
-  charges?: { serviceCents?: number; sstCents?: number },
-): Bill {
-  const existing = loadBill(code);
-  const serviceCents = charges?.serviceCents ?? SAMPLE_RECEIPT.serviceCents;
-  const sstCents = charges?.sstCents ?? SAMPLE_RECEIPT.sstCents;
-  const base = {
-    ...createBill(items, code),
-    roundingCents: 0,
-    serviceCents,
-    sstCents,
-    // The bill is exactly what the scanned lines add up to.
-    receiptTotalCents: items.reduce((sum, item) => sum + item.cents, 0) + serviceCents + sstCents,
-  };
-  if (!existing) {
-    saveBill(base);
-    return base;
-  }
-  const validIds = new Set(items.map(item => item.id));
-  const next: Bill = {
-    ...base,
-    payer: existing.payer,
-    settled: false,
-    createdAt: existing.createdAt,
-    members: existing.members.map(member => ({
-      ...member,
-      claims: member.claims.filter(id => validIds.has(id)),
-      paid: false,
-    })),
-  };
-  saveBill(next);
-  return next;
+export function applyReviewItems(items: BillItem[], charges: {
+  serviceCents: number; sstCents: number; receiptTotalCents: number;
+}, adjustmentMode: Bill["adjustmentMode"]) {
+  const bill = { ...createBill(items, startRoom()), ...charges, adjustmentMode };
+  saveBill(bill);
+  return bill;
 }
 
 export function fileToDataUrl(file: File): Promise<string> {

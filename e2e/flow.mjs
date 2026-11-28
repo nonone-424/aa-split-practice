@@ -23,6 +23,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const BASE = process.env.E2E_BASE ?? "http://localhost:3813";
 const PORT = new URL(BASE).port || "3000";
 const SHOTS = path.join(ROOT, "e2e", "screenshots");
+let roomCode;
 const ROOM = "K7M4";
 
 fs.mkdirSync(SHOTS, { recursive: true });
@@ -150,12 +151,12 @@ await step("01 首页：错误文件被拒绝", async () => {
 });
 
 /* ---------- 02 review ---------- */
-await step("02 核对：没有差额提示", async () => {
+await step("02 核对：差额需要确认", async () => {
   await page.goto(`${BASE}/new/review`, { waitUntil: "networkidle" });
   const text = await body();
-  expect(!/difference/i.test(text), `不该出现差额提示：${text.slice(0, 120)}`);
+  expect(/difference/i.test(text), `不该出现差额提示：${text.slice(0, 120)}`);
   expect(!/Unscanned/i.test(text), "不该出现补偿行");
-  expect(!(await page.getByRole("button", { name: "Continue" }).isDisabled()), "Continue 不应该被禁用");
+  expect(await page.getByRole("button", { name: "Continue" }).isDisabled(), "差额需要确认");
   await shot("02-review");
 });
 
@@ -168,7 +169,7 @@ await step("02 核对：新增漏扫项后金额对齐", async () => {
   await page.waitForTimeout(400);
   const text = await body();
   expect(text.includes("Iced tea"), "新项目没出现在列表里");
-  expect(text.includes("RM 41.76"), "总额没有跟着更新");
+  expect(text.includes("41.76"), "总额没有跟着更新");
 });
 
 await step("02 核对：非法价格被拒绝", async () => {
@@ -187,7 +188,7 @@ await step("02 核对：补回漏项后 Continue 进入收款信息", async () =
   await clickButton("Continue");
   await page.waitForTimeout(400);
   expect(page.url().includes("/new/payer"), "没有进入收款信息页");
-  const bill = await page.evaluate(() => JSON.parse(localStorage.getItem("tablesplit.bill-K7M4") || "null"));
+  const bill = await page.evaluate(() => JSON.parse(localStorage.getItem("tablesplit.bill-" + sessionStorage.getItem("tablesplit.active-room")) || "null"));
   expect(bill, "账单没有写入 localStorage");
   expect(bill.items.length === 4, `菜品数量不对：${bill.items?.length}`);
   expect(bill.receiptTotalCents === 4176, "总额不对");
@@ -209,7 +210,7 @@ await step("03 收款：上传收款码并创建房间", async () => {
   await clickButton("Create room");
   await page.waitForTimeout(600);
   expect(page.url().includes("/new/invite"), "没有进入邀请页");
-  const bill = await page.evaluate(() => JSON.parse(localStorage.getItem("tablesplit.bill-K7M4")));
+  const bill = await page.evaluate(() => JSON.parse(localStorage.getItem("tablesplit.bill-" + sessionStorage.getItem("tablesplit.active-room"))));
   expect(bill.payer.name === "Kai", "付款人姓名没保存");
   expect(bill.payer.qrDataUrl.startsWith("data:image"), "收款码没有转成 dataURL");
   await shot("03-invite");
@@ -218,12 +219,13 @@ await step("03 收款：上传收款码并创建房间", async () => {
 /* ---------- 04 invite ---------- */
 await step("04 邀请：房间号和二维码都在", async () => {
   const text = await body();
-  expect(text.includes(ROOM), "房间号缺失");
+  roomCode = await page.locator(".invitation-code").innerText();
+  expect(text.includes(roomCode), "房间号缺失");
   expect((await page.locator(".invitation-qr img").count()) === 1, "二维码没渲染");
 });
 
 await step("04 邀请：付款人入桌并认领", async () => {
-  await page.getByRole("button", { name: /at this table/ }).click();
+  await page.getByRole("button", { name: /My share of the bill/ }).click();
   await page.waitForTimeout(800);
   expect(page.url().includes(`/b/${ROOM}/dishes`), `没有进入认领页：${page.url()}`);
 });
@@ -264,12 +266,12 @@ await step("07 表格：成员身份看不到结算按钮", async () => {
   await page.goto(`${BASE}/new/table`, { waitUntil: "networkidle" });
   const ownerShown = await page.getByRole("button", { name: "Settle bill" }).count();
   expect(ownerShown === 1, "这台手机就是付款人，应该能结算");
-  await page.evaluate(() => sessionStorage.removeItem("tablesplit.owner-K7M4"));
+  await page.evaluate(() => sessionStorage.removeItem("tablesplit.owner-" + sessionStorage.getItem("tablesplit.active-room")));
   await page.reload({ waitUntil: "networkidle" });
   const text = await body();
   expect(text.includes("Read-only"), "成员视角应该只读");
   expect((await page.getByRole("button", { name: "Settle bill" }).count()) === 0, "成员不该有结算按钮");
-  await page.evaluate(() => sessionStorage.setItem("tablesplit.owner-K7M4", "1"));
+  await page.evaluate(() => sessionStorage.setItem("tablesplit.owner-" + sessionStorage.getItem("tablesplit.active-room"), "1"));
 });
 
 /* ---------- 07 table ---------- */
@@ -282,11 +284,64 @@ await step("07 表格：全部认领后可结算", async () => {
   await shot("07-table-ready");
 });
 
+/* ---------- 05 join ---------- */
+await step("05 加入：空名字被拦截", async () => {
+  // A friend opens the link (same practice phone, no member identity yet).
+  await page.evaluate(() => sessionStorage.removeItem("tablesplit.me-" + sessionStorage.getItem("tablesplit.active-room")));
+  await page.goto(`${BASE}/b/${ROOM}?room=${roomCode}`, { waitUntil: "networkidle" });
+  await clickButton("Join table");
+  expect((await body()).includes("Enter your name"), "空名字没有被拦截");
+});
+
+await step("05 加入：新成员入桌并分流到认领页", async () => {
+  await page.locator(".join-name input").fill("Aina");
+  await page.locator(".join-colour input").nth(1).check();
+  await clickButton("Join table");
+  await page.waitForTimeout(800);
+  expect(page.url().includes(`/b/${ROOM}/dishes`), `成员没有进入认领页：${page.url()}`);
+  const bill = await page.evaluate(() => JSON.parse(localStorage.getItem("tablesplit.bill-" + sessionStorage.getItem("tablesplit.active-room"))));
+  expect(bill.members.length === 2, `成员数不对：${bill.members.length}`);
+});
+
+await step("05 加入：再打开链接显示已在桌上", async () => {
+  await page.goto(`${BASE}/b/${ROOM}?room=${roomCode}`, { waitUntil: "networkidle" });
+  await page.waitForTimeout(400);
+  const text = await body();
+  expect(text.includes("You are already at this table"), "没有识别出已经加入");
+  await page.getByRole("button", { name: "Pick my dishes" }).click();
+  await page.waitForTimeout(600);
+  expect(page.url().includes(`/b/${ROOM}/dishes`), "回头客没有进入认领页");
+  const bill = await page.evaluate(() => JSON.parse(localStorage.getItem("tablesplit.bill-" + sessionStorage.getItem("tablesplit.active-room"))));
+  expect(bill.members.length === 2, `重复加入后成员数：${bill.members.length}`);
+});
+
+await step("06 认领：两人共吃一道菜会平分", async () => {
+  await page.goto(`${BASE}/b/${ROOM}/dishes?room=${roomCode}`, { waitUntil: "networkidle" });
+  await page.locator(".claim-item").nth(2).click();
+  await page.waitForTimeout(300);
+  expect((await body()).includes("You + Kai"), "共享菜没有显示两个人");
+  await page.locator(".claim-item").nth(1).click();
+  await page.waitForTimeout(200);
+  await page.locator(".claim-item").nth(3).click();
+  await page.waitForTimeout(300);
+  await shot("06-shared-dish");
+});
+
+await step("结算前不能付款，访问付款记录不会标为已付", async () => {
+  for (const path of ["pay", "paid"]) {
+    await page.goto(`${BASE}/b/${ROOM}/${path}?room=${roomCode}`, { waitUntil: "networkidle" });
+    expect(!(await page.getByRole("button", { name: "I have paid" }).count()), "提前显示付款按钮");
+  }
+  const paid = await page.evaluate(() => JSON.parse(localStorage.getItem("tablesplit.bill-" + sessionStorage.getItem("tablesplit.active-room"))).members.some(m => m.paid));
+  expect(!paid, "打开付款记录改动了付款状态");
+  await page.goto(`${BASE}/new/table`, { waitUntil: "networkidle" });
+});
+
 await step("07 表格：结算后进入汇总", async () => {
   await page.getByRole("button", { name: "Settle bill" }).click();
   await page.waitForTimeout(800);
   expect(page.url().includes("/new/table/summary"), "没有进入结算汇总");
-  const bill = await page.evaluate(() => JSON.parse(localStorage.getItem("tablesplit.bill-K7M4")));
+  const bill = await page.evaluate(() => JSON.parse(localStorage.getItem("tablesplit.bill-" + sessionStorage.getItem("tablesplit.active-room"))));
   expect(bill.settled === true, "settled 没写进账单");
 });
 
@@ -298,57 +353,14 @@ await step("08H 汇总：金额和角色正确", async () => {
   await shot("08H-summary");
 });
 
-/* ---------- 05 join ---------- */
-await step("05 加入：空名字被拦截", async () => {
-  // A friend opens the link (same practice phone, no member identity yet).
-  await page.evaluate(() => sessionStorage.removeItem("tablesplit.me-K7M4"));
-  await page.goto(`${BASE}/b/${ROOM}`, { waitUntil: "networkidle" });
-  await clickButton("Join table");
-  expect((await body()).includes("Enter your name"), "空名字没有被拦截");
-});
-
-await step("05 加入：新成员入桌并分流到认领页", async () => {
-  await page.locator(".join-name input").fill("Aina");
-  await page.locator(".join-colour input").nth(1).check();
-  await clickButton("Join table");
-  await page.waitForTimeout(800);
-  expect(page.url().includes(`/b/${ROOM}/dishes`), `成员没有进入认领页：${page.url()}`);
-  const bill = await page.evaluate(() => JSON.parse(localStorage.getItem("tablesplit.bill-K7M4")));
-  expect(bill.members.length === 2, `成员数不对：${bill.members.length}`);
-});
-
-await step("05 加入：再打开链接显示已在桌上", async () => {
-  await page.goto(`${BASE}/b/${ROOM}`, { waitUntil: "networkidle" });
-  await page.waitForTimeout(400);
-  const text = await body();
-  expect(text.includes("You are already at this table"), "没有识别出已经加入");
-  await page.getByRole("button", { name: "Pick my dishes" }).click();
-  await page.waitForTimeout(600);
-  expect(page.url().includes(`/b/${ROOM}/dishes`), "回头客没有进入认领页");
-  const bill = await page.evaluate(() => JSON.parse(localStorage.getItem("tablesplit.bill-K7M4")));
-  expect(bill.members.length === 2, `重复加入后成员数：${bill.members.length}`);
-});
-
-await step("06 认领：两人共吃一道菜会平分", async () => {
-  await page.goto(`${BASE}/b/${ROOM}/dishes`, { waitUntil: "networkidle" });
-  await page.locator(".claim-item").nth(2).click();
-  await page.waitForTimeout(300);
-  expect((await body()).includes("You + Kai"), "共享菜没有显示两个人");
-  await page.locator(".claim-item").nth(1).click();
-  await page.waitForTimeout(200);
-  await page.locator(".claim-item").nth(3).click();
-  await page.waitForTimeout(300);
-  await shot("06-shared-dish");
-});
-
 /* ---------- 08 share ---------- */
 await step("08 个人结算：明细金额自洽", async () => {
-  await page.goto(`${BASE}/b/${ROOM}/share`, { waitUntil: "networkidle" });
+  await page.goto(`${BASE}/b/${ROOM}/share?room=${roomCode}`, { waitUntil: "networkidle" });
   await page.waitForFunction(() => document.body.innerText.includes("You owe"), null, { timeout: 8000 });
   const text = await body();
   expect(text.includes("You owe Kai"), "缺少应付对象");
   expect(text.includes("Your breakdown"), "缺少明细标题");
-  expect(text.includes("½ share"), "共享菜没有按半份显示");
+  expect(text.includes("1/2 share"), "共享菜没有按半份显示");
 
   const rows = await page.locator(".share-lines li").allInnerTexts();
   const amount = row => Number(row.match(/(\d+\.\d{2})/)[1]);
@@ -393,7 +405,7 @@ await step("09 付款：确认已付后进入 PAID 页", async () => {
   const text = await body();
   expect(text.includes("PAID"), "缺少 PAID 印章");
   expect(text.includes("Aina → Kai"), "缺少付款双方");
-  const bill = await page.evaluate(() => JSON.parse(localStorage.getItem("tablesplit.bill-K7M4")));
+  const bill = await page.evaluate(() => JSON.parse(localStorage.getItem("tablesplit.bill-" + sessionStorage.getItem("tablesplit.active-room"))));
   expect(bill.members.find(member => member.name === "Aina").paid === true, "已付状态没写进账单");
   await shot("12-paid");
 });
@@ -402,15 +414,15 @@ await step("12 已付：可以撤销回付款页", async () => {
   await page.getByRole("button", { name: /Not paid yet/ }).click();
   await page.waitForTimeout(700);
   expect(page.url().includes(`/b/${ROOM}/pay`), "撤销没有回到付款页");
-  const bill = await page.evaluate(() => JSON.parse(localStorage.getItem("tablesplit.bill-K7M4")));
+  const bill = await page.evaluate(() => JSON.parse(localStorage.getItem("tablesplit.bill-" + sessionStorage.getItem("tablesplit.active-room"))));
   expect(bill.members.find(member => member.name === "Aina").paid === false, "撤销没有清除已付状态");
 });
 
 await step("08H 汇总：显示成员已付状态", async () => {
   await page.evaluate(() => {
-    const bill = JSON.parse(localStorage.getItem("tablesplit.bill-K7M4"));
+    const bill = JSON.parse(localStorage.getItem("tablesplit.bill-" + sessionStorage.getItem("tablesplit.active-room")));
     bill.members = bill.members.map(member => member.name === "Aina" ? { ...member, paid: true } : member);
-    localStorage.setItem("tablesplit.bill-K7M4", JSON.stringify(bill));
+    localStorage.setItem("tablesplit.bill-" + sessionStorage.getItem("tablesplit.active-room"), JSON.stringify(bill));
   });
   await page.goto(`${BASE}/new/table/summary`, { waitUntil: "networkidle" });
   expect((await body()).includes("Marked paid"), "汇总里没有已付标记");
@@ -434,14 +446,14 @@ await step("11 手动账单：创建均摊账单", async () => {
   await clickButton("Continue");
   await page.waitForTimeout(700);
   expect(page.url().includes("/new/payer"), "没有进入收款信息");
-  const bill = await page.evaluate(() => JSON.parse(localStorage.getItem("tablesplit.bill-K7M4")));
+  const bill = await page.evaluate(() => JSON.parse(localStorage.getItem("tablesplit.bill-" + sessionStorage.getItem("tablesplit.active-room"))));
   expect(bill.mode === "equal", "没有写成均摊模式");
   expect(bill.receiptTotalCents === 2400, "总额不对");
   expect(bill.title === "Grab ride", "描述没保存");
 });
 
 await step("11 手动账单：付款人返回按钮回到首页", async () => {
-  expect((await page.locator(".bill-back").getAttribute("href")) === "/", "返回链接不对");
+  expect((await page.locator(".bill-back").getAttribute("href")) === "/new/manual", "返回链接不对");
 });
 
 await step("11 手动账单：付款人建桌并邀请", async () => {
@@ -449,15 +461,16 @@ await step("11 手动账单：付款人建桌并邀请", async () => {
   await clickButton("Create room");
   await page.waitForTimeout(700);
   expect(page.url().includes("/new/invite"), "没有进入邀请页");
-  await page.getByRole("button", { name: /at this table/ }).click();
+  await page.getByRole("button", { name: /My share of the bill/ }).click();
   await page.waitForTimeout(800);
   expect(page.url().includes("/share"), `均摊模式应直接到个人结算：${page.url()}`);
-  expect((await body()).includes("You owe Kai"), "均摊结算页不对");
+  expect((await body()).includes("Estimated share"), "均摊结算页不对");
+  roomCode = new URL(page.url()).searchParams.get("room");
 });
 
 await step("11 均摊：第二人加入后各 RM 12.00", async () => {
-  await page.evaluate(() => sessionStorage.removeItem("tablesplit.me-K7M4"));
-  await page.goto(`${BASE}/b/${ROOM}`, { waitUntil: "networkidle" });
+  await page.evaluate(() => sessionStorage.removeItem("tablesplit.me-" + sessionStorage.getItem("tablesplit.active-room")));
+  await page.goto(`${BASE}/b/${ROOM}?room=${roomCode}`, { waitUntil: "networkidle" });
   await page.locator(".join-name input").fill("Aina");
   await clickButton("Join table");
   await page.waitForTimeout(800);
@@ -494,7 +507,7 @@ await step("边界：错误房间号返回 404", async () => {
 
 await step("边界：没加入就打开认领页会给出口", async () => {
   await page.evaluate(() => sessionStorage.clear());
-  await page.goto(`${BASE}/b/${ROOM}/dishes`, { waitUntil: "networkidle" });
+  await page.goto(`${BASE}/b/${ROOM}/dishes?room=${roomCode}`, { waitUntil: "networkidle" });
   expect((await body()).includes("Join the table"), "没有给出加入入口");
 });
 
@@ -505,17 +518,18 @@ await step("边界：没有账单时表格页有兜底", async () => {
   expect(text.includes("No table yet") || text.includes("Start a bill"), "缺少空状态");
 });
 
-await step("边界：少一行也能直接继续", async () => {
+await step("边界：确认差额后保留票面总额", async () => {
   await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
   await page.goto(`${BASE}/new/review`, { waitUntil: "networkidle" });
   await page.waitForTimeout(300);
+  await page.getByLabel("Split equally among participants").check();
   await clickButton("Continue");
   await page.waitForTimeout(500);
   expect(page.url().includes("/new/payer"), "没补漏项时没能继续");
-  const bill = await page.evaluate(() => JSON.parse(localStorage.getItem("tablesplit.bill-K7M4")));
+  const bill = await page.evaluate(() => JSON.parse(localStorage.getItem("tablesplit.bill-" + sessionStorage.getItem("tablesplit.active-room"))));
   expect(bill.items.length === 3, `菜品数量不对：${bill.items?.length}`);
   expect(bill.roundingCents === 0, "不应该再有差额补偿");
-  expect(bill.receiptTotalCents === 3776, `总额应该是三行加费用：${bill.receiptTotalCents}`);
+  expect(bill.receiptTotalCents === 4176, `总额应该是三行加费用：${bill.receiptTotalCents}`);
 });
 
 await step("边界：刷新后账单数据还在", async () => {
@@ -531,7 +545,7 @@ await step("边界：刷新后账单数据还在", async () => {
   await page.waitForTimeout(500);
   await page.reload({ waitUntil: "networkidle" });
   expect((await body()).includes("Who paid?"), "刷新后页面丢了");
-  const bill = await page.evaluate(() => JSON.parse(localStorage.getItem("tablesplit.bill-K7M4")));
+  const bill = await page.evaluate(() => JSON.parse(localStorage.getItem("tablesplit.bill-" + sessionStorage.getItem("tablesplit.active-room"))));
   expect(bill && bill.items.length === 4, "刷新后账单数据丢了");
 });
 

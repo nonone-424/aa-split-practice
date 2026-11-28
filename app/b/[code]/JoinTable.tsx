@@ -3,25 +3,30 @@
 import { ReceiptIllustration } from "../../../components/ReceiptIllustration";
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { useRouter } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 import { BillHeader } from "../../../components/BillHeader";
 import { Button } from "../../../components/Button";
 import {
-  addMember, ensureBill, getCurrentMemberId, loadBill, MEMBER_COLOURS, saveBill, setCurrentMemberId,
+  addMember, getCurrentMemberId, memberUrl, loadBill, MEMBER_COLOURS, saveBill, setCurrentMemberId,
 } from "../../../lib/practice-room";
 import { useResume } from "../../../lib/use-resume";
 import "./join.css";
 
-export function JoinTable({ code }: { code: string }) {
+export function JoinTable({ code: fallback }: { code: string }) {
+  const code = useSearchParams().get("room") || fallback;
   const router = useRouter();
   const [payer, setPayer] = useState("Kai");
   const [name, setName] = useState("");
   const [colour, setColour] = useState<string>(MEMBER_COLOURS[4].value);
   const [notice, setNotice] = useState("");
+  const [closed, setClosed] = useState(false);
+  const [canClaim, setCanClaim] = useState(false);
   const [existing, setExisting] = useState<{ name: string } | null>(null);
 
   const refresh = useCallback(() => {
     const bill = loadBill(code);
+    setClosed(!bill || bill.settled);
+    setCanClaim(bill?.mode === "dishes" && !bill.settled);
     setPayer(bill?.payer.name || "Kai");
     const current = getCurrentMemberId(code);
     const member = bill && current ? bill.members.find(entry => entry.id === current) : undefined;
@@ -30,15 +35,6 @@ export function JoinTable({ code }: { code: string }) {
   useEffect(refresh, [refresh]);
   useResume(refresh);
 
-  function forgetMe() {
-    try {
-      sessionStorage.removeItem(`tablesplit.me-${code}`);
-    } catch {
-      // Nothing to clear when storage is unavailable.
-    }
-    setExisting(null);
-  }
-
   function join(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const guestName = name.trim();
@@ -46,11 +42,12 @@ export function JoinTable({ code }: { code: string }) {
       setNotice("Enter your name to join the table.");
       return;
     }
-    const bill = ensureBill(code);
+    const bill = loadBill(code);
+    if (!bill || bill.settled) { refresh(); return; }
     const member = addMember(bill, guestName, colour);
     saveBill(bill);
     setCurrentMemberId(code, member.id);
-    router.push(bill.mode === "equal" ? `/b/${code}/share` : `/b/${code}/dishes`);
+    router.push(bill.mode === "equal" ? memberUrl(code, "/share") : memberUrl(code, "/dishes"));
   }
 
   const displayName = name.trim() || "Aina";
@@ -66,11 +63,11 @@ export function JoinTable({ code }: { code: string }) {
             <span>{existing.name}</span>
           </div>
           <p className="join-returning-note">You are already at this table.</p>
-          <Button onClick={() => router.push(`/b/${code}/dishes`)}>Pick my dishes</Button>
-          <Button variant="secondary" onClick={() => router.push(`/b/${code}/share`)}>See my share</Button>
-          <button type="button" className="join-switch" onClick={forgetMe}>Use a different name</button>
+          {canClaim && <Button onClick={() => router.push(memberUrl(code, "/dishes"))}>Pick my dishes</Button>}
+          <Button variant="secondary" onClick={() => router.push(memberUrl(code, "/share"))}>See my share</Button>
+
         </div>
-      ) : (
+      ) : closed ? <p>This table is closed or unavailable on this device.</p> : (
       <form className="join-form" onSubmit={join}>
         <label className="join-name">
           <span>Your name</span>

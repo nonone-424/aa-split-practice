@@ -1,21 +1,21 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 import { BillHeader } from "../../../../components/BillHeader";
 import { Button } from "../../../../components/Button";
-import { computeSplit, shareFor } from "../../../../lib/bill";
+import { payerMemberId, computeSplit, shareFor } from "../../../../lib/bill";
 import type { Bill } from "../../../../lib/bill";
 import { money, rm } from "../../../../lib/money";
-import { getCurrentMemberId, loadBill, markPaid, saveBill } from "../../../../lib/practice-room";
+import { getCurrentMemberId, memberUrl, loadBill, markPaid, saveBill } from "../../../../lib/practice-room";
 import { copyText } from "../../../../lib/clipboard";
 import { useResume } from "../../../../lib/use-resume";
 import "./paid.css";
 
 export default function PaidPage() {
-  const params = useParams<{ code: string }>();
+
   const router = useRouter();
-  const code = (params?.code ?? "").toString().toUpperCase();
+  const code = useSearchParams().get("room") || "K7M4";
   const [bill, setBill] = useState<Bill | null>(null);
   const [memberId, setMemberId] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -26,13 +26,7 @@ export default function PaidPage() {
     const current = getCurrentMemberId(code);
     if (loaded && current) {
       setMemberId(current);
-      if (!loaded.members.find(member => member.id === current)?.paid) {
-        const next = markPaid(loaded, current, true);
-        saveBill(next);
-        setBill(next);
-      } else {
-        setBill(loaded);
-      }
+      setBill(loaded);
     }
     setReady(true);
   }, [code]);
@@ -59,18 +53,20 @@ export default function PaidPage() {
 
   function undo() {
     if (!bill || !memberId) return;
-    const next = markPaid(bill, memberId, false);
+    const latest = loadBill(code);
+    if (!latest) return;
+    const next = markPaid(latest, memberId, false);
     saveBill(next);
     setBill(next);
-    router.push(`/b/${code}/pay`);
+    router.push(memberUrl(code, "/pay"));
   }
 
   if (!ready) return <main className="paid-screen" />;
 
-  if (!bill || !share || !me) {
+  if (!bill?.settled || !share || !me?.paid || me.id === payerMemberId(bill)) {
     return (
       <main className="paid-screen">
-        <BillHeader backHref={`/b/${code}`} backLabel="Back to the table" navigationTitle={`Room ${code}`} title="Marked as paid" description="Join the table and pick your dishes first." />
+        <BillHeader backHref={memberUrl(code)} backLabel="Back to the table" navigationTitle={`Room ${code}`} title="No payment recorded" description="Return to your share to check the bill." />
       </main>
     );
   }
@@ -80,7 +76,7 @@ export default function PaidPage() {
   return (
     <main className="paid-screen">
       <BillHeader
-        backHref={`/b/${code}/share`}
+        backHref={memberUrl(code, "/share")}
         backLabel="Back to your share"
         navigationTitle={`Room ${bill.roomCode}`}
         title="Marked as paid"
@@ -99,7 +95,7 @@ export default function PaidPage() {
       <p className="paid-note">You marked your share as paid. {payerName} still has to confirm the transfer in their account.</p>
 
       <div className="paid-footer">
-        <Button onClick={() => router.push("/new/table/summary")}>View bill summary</Button>
+        <Button onClick={() => router.push(memberUrl(code, "/share"))}>View my breakdown</Button>
         <Button variant="secondary" onClick={shareSummary}>{copied ? "Summary copied" : "Share summary"}</Button>
         <button type="button" className="paid-undo" onClick={undo}>Not paid yet? Go back</button>
       </div>

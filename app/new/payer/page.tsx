@@ -6,13 +6,14 @@ import { useRouter } from "next/navigation";
 import { BillHeader } from "../../../components/BillHeader";
 import { Button } from "../../../components/Button";
 import { HomeIcon } from "../../../components/HomeIcons";
-import { fileToDataUrl, loadBill, PRACTICE_ROOM_CODE, setRoomOwner, updateBill } from "../../../lib/practice-room";
+import { addMember, MEMBER_COLOURS, setCurrentMemberId, fileToDataUrl, loadBill, activeRoomCode, setRoomOwner, updateBill } from "../../../lib/practice-room";
 import { isNativeApp, nativePhoto } from "../../../lib/native-photo";
 import "./payer.css";
 
 export default function PayerPage() {
   const router = useRouter();
   const [name, setName] = useState("");
+  const [participates, setParticipates] = useState(true);
   const [phone, setPhone] = useState("");
   const [qr, setQr] = useState<File | null>(null);
   const [existingQr, setExistingQr] = useState("");
@@ -24,13 +25,14 @@ export default function PayerPage() {
   const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (window.location.search.includes("manual=1")) setBackHref("/");
-    const bill = loadBill(PRACTICE_ROOM_CODE);
+    if (window.location.search.includes("manual=1")) setBackHref("/new/manual");
+    const bill = loadBill(activeRoomCode());
     if (!bill) return;
+    if (bill.payer.name) { router.replace("/new/invite"); return; }
     setName(bill.payer.name);
     setPhone(bill.payer.phone);
     setExistingQr(bill.payer.qrDataUrl);
-  }, []);
+  }, [router]);
 
   useEffect(() => {
     if (!qr) { setPreview(""); return; }
@@ -81,11 +83,16 @@ export default function PayerPage() {
         return;
       }
     }
-    updateBill(PRACTICE_ROOM_CODE, bill => ({
-      ...bill,
-      payer: { name: name.trim(), phone: phone.trim(), qrDataUrl },
-    }));
-    setRoomOwner(PRACTICE_ROOM_CODE);
+    const code = activeRoomCode();
+    const updated = updateBill(code, bill => {
+      if (bill.payer.name || bill.settled) return bill;
+      const member = participates ? addMember(bill, name, MEMBER_COLOURS[0].value) : null;
+      if (member) setCurrentMemberId(code, member.id);
+      bill.payer = { name: name.trim(), phone: phone.trim(), qrDataUrl, memberId: member?.id ?? null };
+      return bill;
+    });
+    if (!updated) { setError("Start a bill first."); setSaving(false); return; }
+    setRoomOwner(code);
     setSaving(false);
     router.push("/new/invite");
   }
@@ -95,7 +102,7 @@ export default function PayerPage() {
 
   return (
     <main className="payer-screen">
-      <BillHeader backHref={backHref} backLabel={backHref === "/" ? "Back to home" : "Back to receipt review"} title="Who paid?" description="Friends will transfer their share to you." />
+      <BillHeader backHref={backHref} backLabel={backHref === "/new/manual" ? "Back to bill amount" : "Back to receipt review"} title="Who paid?" description="Friends will transfer their share to you." />
       <form className="payer-form" onSubmit={createRoom}>
         <label className="payer-field">
           <span>Your name</span>
@@ -105,6 +112,7 @@ export default function PayerPage() {
           <span>Your phone number</span>
           <input type="tel" value={phone} placeholder="010 ••• 0188" autoComplete="tel" onChange={event => setPhone(event.target.value)} />
         </label>
+        <label><input type="checkbox" checked={participates} onChange={e => setParticipates(e.target.checked)} /> Include me in the split</label>
         <section className="payer-qr" aria-label="Payment QR">
           <h2>Payment QR</h2>
           <input ref={fileInput} type="file" accept="image/*" onChange={selectQr} hidden />

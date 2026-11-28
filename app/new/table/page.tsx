@@ -1,13 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { BillHeader } from "../../../components/BillHeader";
 import { Button } from "../../../components/Button";
-import { computeSplit } from "../../../lib/bill";
+import { payerMemberId, computeSplit, settleBill } from "../../../lib/bill";
 import type { Bill } from "../../../lib/bill";
 import { money, rm } from "../../../lib/money";
-import { isRoomOwner, loadBill, membersClaiming, PRACTICE_ROOM_CODE, saveBill } from "../../../lib/practice-room";
+import { isRoomOwner, loadBill, membersClaiming, activeRoomCode, saveBill } from "../../../lib/practice-room";
 import { useResume } from "../../../lib/use-resume";
 import "./table.css";
 
@@ -17,10 +17,12 @@ export default function TablePage() {
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [owner, setOwner] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [confirmation, setConfirmation] = useState({ snapshot: "", count: 0 });
 
   const refresh = useCallback(() => {
-    setBill(loadBill(PRACTICE_ROOM_CODE));
-    setOwner(isRoomOwner(PRACTICE_ROOM_CODE));
+    setBill(loadBill(activeRoomCode()));
+    setOwner(isRoomOwner(activeRoomCode()));
     setReady(true);
   }, []);
   useEffect(refresh, [refresh]);
@@ -29,15 +31,26 @@ export default function TablePage() {
   const split = useMemo(() => (bill ? computeSplit(bill) : null), [bill]);
   const unclaimed = split?.unclaimedItemIds ?? [];
   const claimedCount = bill ? bill.items.filter(item => membersClaiming(bill, item.id).length > 0).length : 0;
-  const canSettle = Boolean(bill && bill.members.length > 0 && (bill.mode === "equal" || unclaimed.length === 0) && !bill.settled);
+  const canSettle = Boolean(bill && bill.members.length > 0 && !bill.settled);
 
-  function settle() {
-    if (!bill || !canSettle || busy) return;
+  function settle(confirmed = false) {
+    if (busy || !isRoomOwner(activeRoomCode())) return;
+    const latest = loadBill(activeRoomCode());
+    setBill(latest);
+    if (!latest || latest.settled || !latest.members.length) { dialog.current?.close(); return; }
+    const ids = computeSplit(latest).unclaimedItemIds;
+    const snapshot = JSON.stringify([latest.createdAt, latest.members.map(m => m.id), latest.items.filter(i => ids.includes(i.id))]);
+    if (ids.length && (!confirmed || snapshot !== confirmation.snapshot)) {
+      setConfirmation({ snapshot, count: ids.length });
+      if (!dialog.current?.open) dialog.current?.showModal();
+      return;
+    }
+    dialog.current?.close();
     setBusy(true);
-    const next = { ...bill, settled: true };
+    const next = settleBill(latest, ids);
     saveBill(next);
     setBill(next);
-    router.push("/new/table/summary");
+    router.push(`/new/table/summary?room=${next.roomCode}`);
   }
 
   if (!ready) return <main className="table-screen" />;
@@ -57,7 +70,7 @@ export default function TablePage() {
   return (
     <main className="table-screen">
       <BillHeader
-        backHref="/new/invite"
+        backHref={`/new/invite?room=${bill.roomCode}`}
         backLabel="Back to the invitation"
         navigationTitle={`Room ${bill.roomCode}`}
         title={equal ? bill.title : `${payerName}’s table`}
@@ -88,7 +101,7 @@ export default function TablePage() {
                 <li key={item.id} className={claimers.length ? "" : "table-item--unclaimed"}>
                   <span className="table-item-main">
                     <span className="table-item-name">{item.name}</span>
-                    <span className="table-item-owner">{claimers.length ? owner : "Unclaimed — tap to claim"}</span>
+                    <span className="table-item-owner">{bill.tableSharedItemIds?.includes(item.id) ? "Split equally across the table" : claimers.length ? owner : "Unclaimed"}</span>
                   </span>
                   <span className="table-item-price">{money(item.cents)}</span>
                 </li>
@@ -101,7 +114,7 @@ export default function TablePage() {
               {unclaimed.length} {unclaimed.length === 1 ? "item still needs" : "items still need"} an owner.
             </p>
           ) : (
-            <p className="table-strip table-strip--ok">Everyone has claimed their dishes.</p>
+            <p className="table-strip table-strip--ok">{bill.tableSharedItemIds?.length ? "All dishes are included in the split." : "Everyone has claimed their dishes."}</p>
           )}
         </>
       )}
@@ -114,7 +127,7 @@ export default function TablePage() {
               const share = split.shares.find(entry => entry.memberId === member.id);
               return (
                 <li key={member.id}>
-                  <span>{member.name}{member.id === bill.members[0].id ? " · Payer" : ""}</span>
+                  <span>{member.name}{member.id === payerMemberId(bill) ? " · Payer" : ""}</span>
                   <span className="table-amount">{rm(share?.totalCents ?? 0)}</span>
                 </li>
               );
@@ -133,14 +146,14 @@ export default function TablePage() {
         {bill.settled ? (
           <>
             <p className="table-settled" role="status">Table settled.</p>
-            <Button variant="secondary" onClick={() => router.push("/new/table/summary")}>View bill summary</Button>
+            <Button variant="secondary" onClick={() => router.push(`/new/table/summary?room=${bill.roomCode}`)}>View bill summary</Button>
           </>
         ) : !owner ? (
           <p className="table-hint">Only {payerName} can settle. You can close this screen and wait for the update.</p>
         ) : (
           <>
-            <Button variant="secondary" onClick={() => router.push("/new/invite")}>Invite friends</Button>
-            <Button onClick={settle} disabled={!canSettle || busy}>Settle bill</Button>
+            <Button variant="secondary" onClick={() => router.push(`/new/invite?room=${bill.roomCode}`)}>Invite friends</Button>
+            <Button onClick={() => settle()} disabled={!canSettle || busy}>Settle bill</Button>
             {!canSettle && (
               <p className="table-hint">
                 {bill.members.length === 0
@@ -153,6 +166,12 @@ export default function TablePage() {
           </>
         )}
       </div>
+      <dialog ref={dialog} className="settle-confirm" aria-labelledby="settle-title" aria-describedby="settle-message">
+        <h2 id="settle-title">Split unclaimed dishes?</h2>
+        <p id="settle-message">{confirmation.count === 1 ? "1 dish is unclaimed. Its cost" : `${confirmation.count} dishes are unclaimed. Their cost`} will be split equally among everyone at the table.</p>
+        <Button onClick={() => settle(true)}>Split equally and settle</Button>
+        <Button variant="secondary" onClick={() => dialog.current?.close()}>Cancel</Button>
+      </dialog>
     </main>
   );
 }

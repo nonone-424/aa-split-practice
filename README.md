@@ -59,8 +59,7 @@ Practice room code: `K7M4`. Receipt recognition is not wired up yet; review star
 - Service charge and SST follow each person's share of the claimed subtotal.
 - While some dishes are unclaimed, only the claimed portion of the charges is allocated, so nobody is
   charged tax for food that has not been claimed.
-- Every dish must be claimed before the table can settle (competition PDF rule; the DOCX version
-  says unclaimed dishes split across the table — still to be confirmed with the team lead).
+- When the payer settles, unclaimed dishes are split among all joined members after confirmation.
 - All money is handled in integer cents; remainders are distributed by largest fractional part so the
   totals always add up exactly (`lib/bill.ts`).
 

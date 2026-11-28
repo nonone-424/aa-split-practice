@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { PRACTICE_ROOM_CODE } from "../../../lib/practice-room";
 
 export function generateStaticParams() {
@@ -6,5 +6,5 @@ export function generateStaticParams() {
 }
 
 export default function RoomLayout({ children }: { children: ReactNode }) {
-  return children;
+  return <Suspense fallback={null}>{children}</Suspense>;
 }

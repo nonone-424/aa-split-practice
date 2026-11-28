@@ -100,7 +100,6 @@ export function parseReceipt(lines: string[]): ParsedReceipt {
     if (!Number.isSafeInteger(cents) || cents < 0) continue;
     const cleaned = label.replace(/^[*#·\-\s]+/, "").trim();
 
-    if (HEADER_OR_META.test(cleaned)) continue;
     if (DATE_OR_TIME.test(cleaned)) continue;
     if (TAX_INCLUDED.test(cleaned)) continue;
     if (SUBTOTAL_OR_NOISE.test(cleaned)) continue;
@@ -108,6 +107,7 @@ export function parseReceipt(lines: string[]): ParsedReceipt {
       serviceCents = Math.max(serviceCents, cents);
       continue;
     }
+    if (HEADER_OR_META.test(cleaned)) continue;
     if (TAX_LINE.test(cleaned)) {
       sstCents = Math.max(sstCents, cents);
       continue;
@@ -119,16 +119,18 @@ export function parseReceipt(lines: string[]): ParsedReceipt {
     if (cents === 0) continue;
     if (!hasName(cleaned)) continue;
     if (cleaned.length > 60) continue;
-    if (items.some(item => item.name === cleaned && item.cents === cents)) continue;
+
 
     sequence += 1;
-    items.push({ id: `scan-${sequence}`, name: cleaned, cents });
+    const quantity = numbers.length === 3 ? Number(numbers[0]) : undefined;
+    const unitCents = quantity !== undefined && Number.isInteger(quantity) ? toCents(numbers[1]) : undefined;
+    items.push({ id: `scan-${sequence}`, name: cleaned, cents, quantity, unitCents });
   }
 
   return {
     items,
     serviceCents,
     sstCents,
-    totalCents: totalCents ?? (items.length ? items.reduce((sum, item) => sum + item.cents, 0) + serviceCents + sstCents : null),
+    totalCents,
   };
 }

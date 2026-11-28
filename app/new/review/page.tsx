@@ -7,109 +7,105 @@ import { useRouter } from "next/navigation";
 import { Button } from "../../../components/Button";
 import { BillHeader } from "../../../components/BillHeader";
 import type { BillItem } from "../../../lib/bill";
-import { money } from "../../../lib/money";
+import { money, parseAmount } from "../../../lib/money";
 import { canReadReceipts, readReceiptLines } from "../../../lib/receipt-ocr";
 import { parseReceipt, rowsFromLines } from "../../../lib/receipt-parse";
 import { takePendingReceipt } from "../../../lib/pending-photo";
-import { applyReviewItems, PRACTICE_ROOM_CODE, SAMPLE_RECEIPT } from "../../../lib/practice-room";
+import { applyReviewItems, SAMPLE_RECEIPT } from "../../../lib/practice-room";
 import "./review.css";
 
 type ReceiptItem = BillItem;
-type Charges = { serviceCents: number; sstCents: number; receiptTotalCents: number };
-
-const SAMPLE_CHARGES: Charges = {
-  serviceCents: SAMPLE_RECEIPT.serviceCents,
-  sstCents: SAMPLE_RECEIPT.sstCents,
-  receiptTotalCents: SAMPLE_RECEIPT.receiptTotalCents,
-};
+type Amounts = { service: string; tax: string; receipt: string };
+const emptyAmounts = { service: "", tax: "", receipt: "" };
+type Adjustment = "" | "equal" | "proportional";
+type Draft = { items: ReceiptItem[]; amounts: Amounts; adjustment: Adjustment; sample: boolean; printed?: number | null };
 
 export default function ReviewReceipt() {
   const router = useRouter();
   const [items, setItems] = useState<ReceiptItem[]>(SAMPLE_RECEIPT.items);
-  const [charges, setCharges] = useState<Charges>(SAMPLE_CHARGES);
-  const [source, setSource] = useState<"sample" | "scan">("sample");
+  const [amounts, setAmounts] = useState<Amounts>(emptyAmounts);
+  const [adjustment, setAdjustment] = useState<Adjustment>("");
+  const [sample, setSample] = useState(false);
+  const [ready, setReady] = useState(false);
+  const photo = useRef<ReturnType<typeof takePendingReceipt>>(null);
   const [reading, setReading] = useState(false);
   const [scanError, setScanError] = useState("");
   const [sawLines, setSawLines] = useState<string[]>([]);
   const [editing, setEditing] = useState<ReceiptItem | null>(null);
   const [name, setName] = useState("");
   const [price, setPrice] = useState("");
-  const [notice, setNotice] = useState("");
+  const [printed, setPrinted] = useState<number | null>(null);
   const [error, setError] = useState("");
-  const nextId = useRef(SAMPLE_RECEIPT.items.length + 5);
+
   const dialog = useRef<HTMLDialogElement>(null);
 
   const itemsTotal = items.reduce((sum, item) => sum + item.cents, 0);
-  const totalCents = itemsTotal + charges.serviceCents + charges.sstCents;
+  const service = parseAmount(amounts.service || "0");
+  const tax = parseAmount(amounts.tax || "0");
+  const listed = itemsTotal + (service ?? 0) + (tax ?? 0);
+  const receipt = amounts.receipt ? parseAmount(amounts.receipt) : listed;
+  const difference = (receipt ?? listed) - listed;
+  const valid = ready && !reading && items.length > 0 && service !== null && tax !== null &&
+    receipt !== null && receipt > 0 && itemsTotal > 0 && (!difference || Boolean(adjustment));
 
   useEffect(() => {
-    const draft = readDraft();
-    if (draft) {
-      setItems(draft);
-      nextId.current = draft.reduce((max, item) => Math.max(max, Number(item.id.replace(/\D/g, "")) || 0), 0) + 1;
+    photo.current ??= takePendingReceipt();
+    const pending = photo.current;
+    if (!pending) {
+      const raw = sessionStorage.getItem("tablesplit.review-items");
+      let draft: Draft | undefined;
+      try { draft = raw ? JSON.parse(raw) : undefined; } catch {}
+      if (draft?.amounts && Array.isArray(draft.items)) {
+        setItems(draft.items);
+        setAmounts(draft.amounts);
+        setAdjustment(draft.adjustment);
+        setSample(draft.sample);
+        setPrinted(draft.printed ?? null);
+      } else {
+        if (Array.isArray(draft) && draft.every(item => typeof item?.name === "string" && Number.isSafeInteger(item.cents))) setItems(draft);
+        setSample(true);
+        setPrinted(SAMPLE_RECEIPT.receiptTotalCents);
+        setAmounts({ service: money(SAMPLE_RECEIPT.serviceCents), tax: money(SAMPLE_RECEIPT.sstCents), receipt: money(SAMPLE_RECEIPT.receiptTotalCents) });
+      }
+      setReady(true);
       return;
     }
-    const pending = takePendingReceipt();
-    if (!pending) return;
+    setItems([]);
+    setAmounts(emptyAmounts);
+    setSample(false);
     if (!canReadReceipts()) {
-      setScanError("Reading a photo works in the iPhone app. This preview keeps the sample receipt.");
+      setScanError("Photo recognition is available in the iPhone app. Add the receipt items manually below.");
+      setReady(true);
       return;
     }
     let active = true;
     setReading(true);
-    (async () => {
-      try {
-        const lines = await readReceiptLines(pending.dataUrl);
-        setSawLines(rowsFromLines(lines).slice(0, 12));
-        const parsed = parseReceipt(rowsFromLines(lines));
-        if (!active) return;
-        if (parsed.items.length === 0) {
-          setItems([]);
-          setCharges({ serviceCents: parsed.serviceCents, sstCents: parsed.sstCents, receiptTotalCents: parsed.totalCents ?? 0 });
-          setScanError(
-            lines.length === 0
-              ? "The phone could not read any text on that photo. Try a straighter, brighter shot."
-              : `Read ${lines.length} text blocks but found no prices. Add the lines below or retake the photo.`,
-          );
-          return;
-        }
-        setItems(parsed.items);
-        setCharges({
-          serviceCents: parsed.serviceCents,
-          sstCents: parsed.sstCents,
-          receiptTotalCents: parsed.totalCents ?? 0,
-        });
-        setSource("scan");
-        nextId.current = parsed.items.length + 1;
-      } catch {
-        if (active) setScanError("Something went wrong while reading the photo. You can add the items manually.");
-      } finally {
-        if (active) setReading(false);
-      }
-    })();
-    return () => {
-      active = false;
-    };
+    readReceiptLines(pending.dataUrl).then(lines => {
+      if (!active) return;
+      const rows = rowsFromLines(lines);
+      const parsed = parseReceipt(rows);
+      setSawLines(rows.slice(0, 12));
+      setPrinted(parsed.totalCents);
+      setItems(parsed.items);
+      setAmounts({ service: money(parsed.serviceCents), tax: money(parsed.sstCents),
+        receipt: parsed.totalCents === null ? "" : money(parsed.totalCents) });
+      if (!parsed.items.length) setScanError("No priced items found. Add the items below or retake the photo.");
+    }).catch(() => {
+      if (active) setScanError("The photo could not be read. Add the items below or retake the photo.");
+    }).finally(() => {
+      if (active) { setReading(false); setReady(true); }
+    });
+    return () => { active = false; };
   }, []);
 
-  function readDraft(): ReceiptItem[] | null {
-    try {
-      const saved = sessionStorage.getItem("tablesplit.review-items");
-      if (!saved) return null;
-      const draft = JSON.parse(saved) as ReceiptItem[];
-      if (!Array.isArray(draft)) return null;
-      if (!draft.every(item => typeof item.id === "string" && typeof item.name === "string" && Number.isSafeInteger(item.cents) && item.cents >= 0)) return null;
-      return draft;
-    } catch {
-      return null;
-    }
-  }
+  useEffect(() => {
+    if (ready) sessionStorage.setItem("tablesplit.review-items", JSON.stringify({ items, amounts, adjustment, sample, printed }));
+  }, [ready, items, amounts, adjustment, sample, printed]);
 
   function openEditor(item?: ReceiptItem) {
     setEditing(item ?? null);
     setName(item?.name ?? "");
     setPrice(item ? money(item.cents) : "");
-    setNotice("");
     setError("");
     dialog.current?.showModal();
   }
@@ -121,22 +117,15 @@ export default function ReviewReceipt() {
       setError("Enter a name and a valid price with up to two decimal places.");
       return;
     }
-    const item = { id: editing?.id ?? `item-${nextId.current++}`, name: name.trim(), cents: Math.round(amount * 100) };
+    const item = { id: editing?.id ?? `item-${crypto.randomUUID()}`, name: name.trim(), cents: Math.round(amount * 100) };
+    setAdjustment("");
     setItems(current => editing ? current.map(row => row.id === editing.id ? item : row) : [...current, item]);
     dialog.current?.close();
   }
 
   function continueReview() {
-    if (items.length === 0) {
-      setNotice("Add at least one item before continuing.");
-      return;
-    }
-    try {
-      sessionStorage.setItem("tablesplit.review-items", JSON.stringify(items));
-    } catch {
-      // Navigation still works in browsers that disable session storage.
-    }
-    applyReviewItems(items, PRACTICE_ROOM_CODE, charges);
+    if (!valid || receipt === null || service === null || tax === null) return;
+    applyReviewItems(items, { serviceCents: service, sstCents: tax, receiptTotalCents: receipt }, difference && adjustment ? adjustment : undefined);
     router.push("/new/payer");
   }
 
@@ -146,8 +135,8 @@ export default function ReviewReceipt() {
 
       {reading ? (
         <p className="review-sample">Reading your photo — this happens on the phone, no upload.</p>
-      ) : source === "scan" ? (
-        <p className="review-sample review-sample--scan">Read from your photo. Fix anything that looks wrong.</p>
+      ) : !sample ? (
+        <p className="review-sample review-sample--scan">Check each line against your receipt.</p>
       ) : (
         <p className="review-sample">Sample receipt — take a photo in the iPhone app to read a real one.</p>
       )}
@@ -169,7 +158,8 @@ export default function ReviewReceipt() {
       <section className="review-items" aria-label="Receipt items">
         {items.map(item => (
           <div className="review-item" key={item.id}>
-            <span>{item.name}</span>
+            <span>{item.name}{item.quantity !== undefined && item.unitCents !== undefined && item.quantity * item.unitCents !== item.cents &&
+              <small className="review-warning">Check: {item.quantity} × {money(item.unitCents)} ≠ {money(item.cents)}</small>}</span>
             <span className="review-item-price">{money(item.cents)}</span>
             <button type="button" className="review-edit" aria-label={`Edit ${item.name}`} onClick={() => openEditor(item)}>
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m16 4 4 4M4 20l4-1L21 6l-4-4L4 15l-1 5Z" /></svg>
@@ -179,19 +169,26 @@ export default function ReviewReceipt() {
         <Button variant="secondary" className="review-add" onClick={() => openEditor()}>+ Add item</Button>
       </section>
 
-      <dl className="review-charges">
-        <div><dt>Service charge</dt><dd>{money(charges.serviceCents)}</dd></div>
-        <div><dt>SST</dt><dd>{money(charges.sstCents)}</dd></div>
-
-      </dl>
-
-      <div className="review-total"><span>Total</span><strong>RM {money(totalCents)}</strong></div>
+      <div className="review-charges">
+        {([["service", "Service charge"], ["tax", "SST"], ["receipt", "Receipt / confirmed paid total"]] as const).map(([key, label]) => (
+          <label key={key}>{label}<input inputMode="decimal" placeholder={key === "receipt" ? "Optional" : "0.00"}
+            value={amounts[key]} onChange={e => { setAmounts({ ...amounts, [key]: e.target.value }); setAdjustment(""); }} /></label>
+        ))}
+      </div>
+      {printed !== null && printed !== receipt && <p>Printed receipt total: {money(printed)}</p>}
+      <div className="review-total"><span>Item and fee total</span><strong>{money(listed)}</strong></div>
+      {difference !== 0 && <fieldset className="review-adjustment">
+        <legend>Receipt difference: {money(difference)}</legend>
+        <p>Check the highlighted lines and the amount paid. If the paid total is correct, choose how to share the difference.</p>
+        {(["proportional", ...(difference > 0 ? ["equal"] as const : [])] as const).map(mode =>
+          <label key={mode}><input type="radio" checked={adjustment === mode} onChange={() => setAdjustment(mode)} /> {mode === "equal" ? "Split equally among participants" : "In proportion to each person’s share"}</label>)}
+      </fieldset>}
       <div className="review-footer">
         <p className="review-fallback">
           Wrong photo? <Link href="/new/retry">Take another photo</Link> or <Link href="/new/manual">enter the bill manually</Link>.
         </p>
-        <Button onClick={continueReview} disabled={reading || items.length === 0}>Continue</Button>
-        {notice && <p className="notice" role="status">{notice}</p>}
+        <Button onClick={continueReview} disabled={!valid}>Continue</Button>
+
       </div>
 
       <dialog ref={dialog} className="receipt-editor">
@@ -201,6 +198,7 @@ export default function ReviewReceipt() {
           <label>Price (RM)<input inputMode="decimal" value={price} onChange={e => setPrice(e.target.value)} required /></label>
           {error && <p className="error-message" role="alert">{error}</p>}
           <Button type="submit">Save item</Button>
+          {editing && <Button variant="text" onClick={() => { setItems(rows => rows.filter(row => row.id !== editing.id)); setAdjustment(""); dialog.current?.close(); }}>Remove item</Button>}
           <Button variant="text" onClick={() => dialog.current?.close()}>Cancel</Button>
         </form>
       </dialog>

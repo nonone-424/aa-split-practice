@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 import { BillHeader } from "../../../../components/BillHeader";
 import Link from "next/link";
 import { Button } from "../../../../components/Button";
@@ -9,15 +9,15 @@ import { computeSplit } from "../../../../lib/bill";
 import type { Bill } from "../../../../lib/bill";
 import { money, rm } from "../../../../lib/money";
 import {
-  getCurrentMemberId, isRoomOwner, loadBill, membersClaiming, saveBill, toggleClaim,
+  getCurrentMemberId, isRoomOwner, memberUrl, loadBill, membersClaiming, saveBill, toggleClaim,
 } from "../../../../lib/practice-room";
 import { useResume } from "../../../../lib/use-resume";
 import "./dishes.css";
 
 export default function DishesPage() {
-  const params = useParams<{ code: string }>();
+
   const router = useRouter();
-  const code = (params?.code ?? "").toString().toUpperCase();
+  const code = useSearchParams().get("room") || "K7M4";
   const [bill, setBill] = useState<Bill | null>(null);
   const [memberId, setMemberId] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
@@ -56,8 +56,8 @@ export default function DishesPage() {
   if (!bill || !me) {
     return (
       <main className="dishes-screen">
-        <BillHeader backHref={`/b/${code}`} backLabel="Back to join" navigationTitle={`Room ${code}`} title="Pick your dishes" description="Join the table first so your friends know who you are." />
-        <div className="dishes-empty"><Button onClick={() => router.push(`/b/${code}`)}>Join the table</Button></div>
+        <BillHeader backHref={memberUrl(code)} backLabel="Back to join" navigationTitle={`Room ${code}`} title="Pick your dishes" description="Join the table first so your friends know who you are." />
+        <div className="dishes-empty"><Button onClick={() => router.push(memberUrl(code))}>Join the table</Button></div>
       </main>
     );
   }
@@ -68,7 +68,7 @@ export default function DishesPage() {
   return (
     <main className="dishes-screen">
       <BillHeader
-        backHref={`/b/${code}`}
+        backHref={memberUrl(code)}
         backLabel="Back to join"
         navigationTitle={`Room ${bill.roomCode}`}
         title="Pick your dishes"
@@ -92,7 +92,7 @@ export default function DishesPage() {
           return (
             <li key={item.id}>
               <label className={`claim-item ${mine ? "claim-item--mine" : ""} ${claimers.length === 0 ? "claim-item--unclaimed" : ""}`}>
-                <input type="checkbox" checked={mine} onChange={() => toggle(item.id)} />
+                <input type="checkbox" checked={mine} disabled={bill.settled} onChange={() => toggle(item.id)} />
                 <span className="claim-body">
                   <span className="claim-name">{item.name}</span>
                   <span className={`claim-owner ${claimers.length === 0 ? "claim-owner--none" : ""}`}>
@@ -118,7 +118,7 @@ export default function DishesPage() {
           <strong key={mySubtotal} className="motion-amount">{rm(mySubtotal)}</strong>
         </div>
         {bill.settled && myShare ? (
-          <Button onClick={() => router.push(`/b/${code}/share`)}>See my share · {rm(myShare.totalCents)}</Button>
+          <Button onClick={() => router.push(memberUrl(code, "/share"))}>See my share · {rm(myShare.totalCents)}</Button>
         ) : (
           <>
             <div className="claim-waiting" role="status">
@@ -129,7 +129,7 @@ export default function DishesPage() {
                   : `${bill.items.length - claimedCount} ${bill.items.length - claimedCount === 1 ? "dish still needs" : "dishes still need"} an owner.`}
               </span>
             </div>
-            {isRoomOwner(code) && <Link className="claim-payer-link" href="/new/table">Payer tools — settle the table</Link>}
+            {isRoomOwner(code) && <Link className="claim-payer-link" href={`/new/table?room=${code}`}>Payer tools — settle the table</Link>}
           </>
         )}
       </div>

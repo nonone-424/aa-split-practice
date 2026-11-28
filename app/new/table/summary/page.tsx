@@ -4,10 +4,10 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { BillHeader } from "../../../../components/BillHeader";
 import { Button } from "../../../../components/Button";
-import { computeSplit } from "../../../../lib/bill";
+import { payerMemberId, computeSplit } from "../../../../lib/bill";
 import type { Bill } from "../../../../lib/bill";
 import { rm } from "../../../../lib/money";
-import { isRoomOwner, loadBill, PRACTICE_ROOM_CODE } from "../../../../lib/practice-room";
+import { memberUrl, isRoomOwner, loadBill, activeRoomCode } from "../../../../lib/practice-room";
 import { useResume } from "../../../../lib/use-resume";
 import "./summary.css";
 
@@ -17,11 +17,11 @@ export default function BillSummaryPage() {
   const [ready, setReady] = useState(false);
 
   const refresh = useCallback(() => {
-    const loaded = loadBill(PRACTICE_ROOM_CODE);
+    const loaded = loadBill(activeRoomCode());
     setBill(loaded);
     setReady(true);
-    if (loaded && !isRoomOwner(PRACTICE_ROOM_CODE)) {
-      router.replace(`/b/${loaded.roomCode}/share`);
+    if (loaded && !isRoomOwner(activeRoomCode())) {
+      router.replace(memberUrl(loaded.roomCode, "/share"));
     }
   }, [router]);
   useEffect(refresh, [refresh]);
@@ -46,7 +46,7 @@ export default function BillSummaryPage() {
   return (
     <main className="summary-screen">
       <BillHeader
-        backHref="/new/table"
+        backHref={`/new/table?room=${bill.roomCode}`}
         backLabel="Back to the table"
         navigationTitle={`Room ${bill.roomCode}`}
         title="Bill summary"
@@ -58,12 +58,15 @@ export default function BillSummaryPage() {
         <strong>{rm(bill.receiptTotalCents)}</strong>
       </div>
 
+      <div className="summary-total"><span>Still to receive</span><strong>{rm(split.shares.reduce((sum, share) =>
+        share.memberId === payerMemberId(bill) || bill.members.find(member => member.id === share.memberId)?.paid ? sum : sum + share.totalCents, 0))}</strong></div>
+
       <section className="summary-who" aria-label="Who owes what">
         <h2>Who owes what</h2>
         <ul>
-          {bill.members.map((member, index) => {
+          {bill.members.map((member) => {
             const share = split.shares.find(entry => entry.memberId === member.id);
-            const role = index === 0 ? "You paid" : member.paid ? "Marked paid" : "To pay you";
+            const role = member.id === payerMemberId(bill) ? "You paid" : member.paid ? "Marked paid" : "To pay you";
             return (
               <li key={member.id}>
                 <span className="summary-name">{member.name}<small> · {role}</small></span>
@@ -82,7 +85,7 @@ export default function BillSummaryPage() {
       </p>
 
       <div className="summary-footer">
-        <Button variant="secondary" onClick={() => router.push("/new/table")}>View room</Button>
+        <Button variant="secondary" onClick={() => router.push(`/new/table?room=${bill.roomCode}`)}>View room</Button>
       </div>
     </main>
   );

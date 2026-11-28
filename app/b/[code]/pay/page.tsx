@@ -1,21 +1,21 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 import { BillHeader } from "../../../../components/BillHeader";
 import { Button } from "../../../../components/Button";
-import { computeSplit, shareFor } from "../../../../lib/bill";
+import { payerMemberId, computeSplit, shareFor } from "../../../../lib/bill";
 import type { Bill } from "../../../../lib/bill";
 import { money, rm } from "../../../../lib/money";
-import { getCurrentMemberId, loadBill, markPaid, saveBill } from "../../../../lib/practice-room";
+import { getCurrentMemberId, memberUrl, loadBill, markPaid, saveBill } from "../../../../lib/practice-room";
 import { copyText } from "../../../../lib/clipboard";
 import { useResume } from "../../../../lib/use-resume";
 import "./pay.css";
 
 export default function PayPage() {
-  const params = useParams<{ code: string }>();
+
   const router = useRouter();
-  const code = (params?.code ?? "").toString().toUpperCase();
+  const code = useSearchParams().get("room") || "K7M4";
   const [bill, setBill] = useState<Bill | null>(null);
   const [memberId, setMemberId] = useState<string | null>(null);
   const [copied, setCopied] = useState("");
@@ -46,10 +46,12 @@ export default function PayPage() {
   function pay() {
     if (!bill || !memberId || busy) return;
     setBusy(true);
-    const next = markPaid(bill, memberId, true);
+    const latest = loadBill(code);
+    if (!latest?.settled || latest.payer.memberId === memberId) { setBusy(false); refresh(); return; }
+    const next = markPaid(latest, memberId, true);
     saveBill(next);
     setBill(next);
-    router.push(`/b/${code}/paid`);
+    router.push(memberUrl(code, "/paid"));
   }
 
   if (!ready) return <main className="pay-screen" />;
@@ -57,10 +59,12 @@ export default function PayPage() {
   if (!bill || !share) {
     return (
       <main className="pay-screen">
-        <BillHeader backHref={`/b/${code}`} backLabel="Back to the table" navigationTitle={`Room ${code}`} title="Pay" description="Join the table and pick your dishes first." />
+        <BillHeader backHref={memberUrl(code)} backLabel="Back to the table" navigationTitle={`Room ${code}`} title="Pay" description="Join the table and pick your dishes first." />
       </main>
     );
   }
+
+  if (!bill.settled || memberId === payerMemberId(bill)) return <main className="pay-screen"><BillHeader backHref={memberUrl(code, "/share")} backLabel="Back to your share" title="No transfer due" description="See your share for the current status." /></main>;
 
   const payerName = bill.payer.name || "the payer";
   const amount = rm(share.totalCents);
@@ -68,7 +72,7 @@ export default function PayPage() {
   return (
     <main className="pay-screen">
       <BillHeader
-        backHref={`/b/${code}/share`}
+        backHref={memberUrl(code, "/share")}
         backLabel="Back to your share"
         navigationTitle={`Room ${bill.roomCode}`}
         title={`Pay ${payerName}`}

@@ -5,7 +5,7 @@ import QRCode from "qrcode";
 import { BillHeader } from "../../../components/BillHeader";
 import { Button } from "../../../components/Button";
 import {
-  addMember, loadBill, MEMBER_COLOURS, PRACTICE_ROOM_CODE, saveBill, setCurrentMemberId,
+  memberUrl, loadBill, activeRoomCode,
 } from "../../../lib/practice-room";
 import { useRouter } from "next/navigation";
 import { copyText } from "../../../lib/clipboard";
@@ -14,19 +14,20 @@ import "./invite.css";
 export default function InvitePage() {
   const router = useRouter();
   const [payer, setPayer] = useState("Kai");
-  const [roomCode, setRoomCode] = useState(PRACTICE_ROOM_CODE);
+  const [roomCode, setRoomCode] = useState("");
+  const [participates, setParticipates] = useState(false);
   const [roomLink, setRoomLink] = useState("");
   const [qrImage, setQrImage] = useState("");
   const [notice, setNotice] = useState("");
   const [showLink, setShowLink] = useState(false);
 
   useEffect(() => {
-    const bill = loadBill(PRACTICE_ROOM_CODE);
-    if (bill) {
-      setPayer(bill.payer.name || "Kai");
-      setRoomCode(bill.roomCode);
-    }
-    const link = new URL(`/b/${PRACTICE_ROOM_CODE}`, window.location.origin).href;
+    const bill = loadBill(activeRoomCode());
+    if (!bill?.payer.name) return;
+    setParticipates(Boolean(bill.payer.memberId));
+    setPayer(bill.payer.name);
+    setRoomCode(bill.roomCode);
+    const link = new URL(memberUrl(bill.roomCode), window.location.origin).href;
     setRoomLink(link);
     let active = true;
     QRCode.toDataURL(link, {
@@ -43,13 +44,9 @@ export default function InvitePage() {
   }, []);
 
   function continueAsPayer() {
-    const bill = loadBill(PRACTICE_ROOM_CODE);
+    const bill = loadBill(activeRoomCode());
     if (!bill) { router.push("/"); return; }
-    const name = bill.payer.name.trim() || "Payer";
-    const member = addMember(bill, name, MEMBER_COLOURS[0].value);
-    saveBill(bill);
-    setCurrentMemberId(bill.roomCode, member.id);
-    router.push(bill.mode === "equal" ? `/b/${bill.roomCode}/share` : `/b/${bill.roomCode}/dishes`);
+    router.push(memberUrl(bill.roomCode, bill.mode === "equal" || bill.settled ? "/share" : "/dishes"));
   }
 
   async function copyRoomLink() {
@@ -68,8 +65,8 @@ export default function InvitePage() {
   return (
     <main className="invite-screen">
       <BillHeader
-        backHref="/new/payer"
-        backLabel="Back to payer details"
+        backHref="/"
+        backLabel="Back to home"
         navigationTitle={`Room ${roomCode}`}
         title="Invite friends"
         description={`Scan to join ${payer}’s table.`}
@@ -84,8 +81,8 @@ export default function InvitePage() {
       <div className="invite-actions">
         <Button onClick={shareRoomLink} disabled={!roomLink}>Share on WhatsApp</Button>
         <Button variant="secondary" onClick={copyRoomLink} disabled={!roomLink}>Copy room link</Button>
-        <Button variant="text" className="invite-back" onClick={continueAsPayer}>I’m at this table</Button>
-        <Button variant="text" onClick={() => router.push("/new/table")}>View table progress</Button>
+        {participates && <Button variant="text" className="invite-back" onClick={continueAsPayer}>My share of the bill</Button>}
+        <Button variant="text" onClick={() => router.push(`/new/table?room=${roomCode}`)}>View table progress</Button>
         {notice && <p className="notice" role="status">{notice}</p>}
         {showLink && <input className="invite-link" aria-label="Room link" value={roomLink} readOnly onFocus={event => event.target.select()} />}
       </div>
