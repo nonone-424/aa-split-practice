@@ -9,6 +9,7 @@ import type { Bill } from "../../../lib/bill";
 import { money, rm } from "../../../lib/money";
 import { isRoomOwner, loadBill, membersClaiming, activeRoomCode, saveBill } from "../../../lib/practice-room";
 import { useResume } from "../../../lib/use-resume";
+import { shared, roomRequest } from "../../../lib/shared-room";
 import "./table.css";
 
 export default function TablePage() {
@@ -33,7 +34,7 @@ export default function TablePage() {
   const claimedCount = bill ? bill.items.filter(item => membersClaiming(bill, item.id).length > 0).length : 0;
   const canSettle = Boolean(bill && bill.members.length > 0 && !bill.settled);
 
-  function settle(confirmed = false) {
+  async function settle(confirmed = false) {
     if (busy || !isRoomOwner(activeRoomCode())) return;
     const latest = loadBill(activeRoomCode());
     setBill(latest);
@@ -47,6 +48,13 @@ export default function TablePage() {
     }
     dialog.current?.close();
     setBusy(true);
+    if (shared(latest.roomCode)) {
+      try {
+        await roomRequest(latest.roomCode,"settle",{ids,members:latest.members.map(m=>m.id)});
+        router.push(`/new/table/summary?room=${latest.roomCode}`);
+      } catch { setBusy(false); window.alert("Could not settle. Refresh the table and try again."); }
+      return;
+    }
     const next = settleBill(latest, ids);
     saveBill(next);
     setBill(next);

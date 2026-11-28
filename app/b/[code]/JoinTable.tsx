@@ -10,6 +10,7 @@ import {
   addMember, getCurrentMemberId, memberUrl, loadBill, MEMBER_COLOURS, saveBill, setCurrentMemberId,
 } from "../../../lib/practice-room";
 import { useResume } from "../../../lib/use-resume";
+import { shared, acceptInvite, roomRequest } from "../../../lib/shared-room";
 import "./join.css";
 
 export function JoinTable({ code: fallback }: { code: string }) {
@@ -23,6 +24,12 @@ export function JoinTable({ code: fallback }: { code: string }) {
   const [canClaim, setCanClaim] = useState(false);
   const [existing, setExisting] = useState<{ name: string } | null>(null);
 
+  const [appLink,setAppLink] = useState("");
+  useEffect(() => {
+    acceptInvite(code);
+    if (location.hash && /^https?:$/.test(location.protocol) && /iPhone|iPad/i.test(navigator.userAgent)) setAppLink("tablesplit://join?room=" + encodeURIComponent(code) + location.hash);
+  }, [code]);
+
   const refresh = useCallback(() => {
     const bill = loadBill(code);
     setClosed(!bill || bill.settled);
@@ -35,7 +42,7 @@ export function JoinTable({ code: fallback }: { code: string }) {
   useEffect(refresh, [refresh]);
   useResume(refresh);
 
-  function join(event: FormEvent<HTMLFormElement>) {
+  async function join(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const guestName = name.trim();
     if (!guestName) {
@@ -44,6 +51,13 @@ export function JoinTable({ code: fallback }: { code: string }) {
     }
     const bill = loadBill(code);
     if (!bill || bill.settled) { refresh(); return; }
+    if (shared(code)) {
+      try {
+        const updated = await roomRequest(code,"join",{name:guestName,colour});
+        router.push(memberUrl(code,updated.mode === "equal" ? "/share" : "/dishes"));
+      } catch { setNotice("Could not join. Check your Wi-Fi and try again."); }
+      return;
+    }
     const member = addMember(bill, guestName, colour);
     saveBill(bill);
     setCurrentMemberId(code, member.id);
@@ -56,6 +70,7 @@ export function JoinTable({ code: fallback }: { code: string }) {
     <main className="join-screen">
       <BillHeader backHref="/" backLabel="Back to home" navigationTitle={`Room ${code}`} title="Join the table" description={`${payer} invited you to split a bill.`} />
       <ReceiptIllustration paired />
+      {appLink && <a className="button button--secondary" href={appLink}>Open in Table Split</a>}
       {existing ? (
         <div className="join-form join-returning">
           <div className="join-member" aria-label="You are already at this table">

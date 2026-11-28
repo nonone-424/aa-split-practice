@@ -10,6 +10,7 @@ import { money, rm } from "../../../../lib/money";
 import { getCurrentMemberId, memberUrl, loadBill, markPaid, saveBill } from "../../../../lib/practice-room";
 import { copyText } from "../../../../lib/clipboard";
 import { useResume } from "../../../../lib/use-resume";
+import { shared, roomRequest } from "../../../../lib/shared-room";
 import "./paid.css";
 
 export default function PaidPage() {
@@ -51,10 +52,15 @@ export default function PaidPage() {
     }
   }
 
-  function undo() {
+  async function undo() {
     if (!bill || !memberId) return;
     const latest = loadBill(code);
     if (!latest) return;
+    if (shared(code)) {
+      try { await roomRequest(code,"paid",{paid:false}); router.push(memberUrl(code,"/pay")); }
+      catch { window.alert("Payment status could not be saved."); }
+      return;
+    }
     const next = markPaid(latest, memberId, false);
     saveBill(next);
     setBill(next);

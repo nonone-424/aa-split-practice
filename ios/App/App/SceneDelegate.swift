@@ -1,6 +1,7 @@
 import UIKit
 import Capacitor
 import Vision
+import WebKit
 
 /// Reads the printed text on a receipt with the on-device Vision framework.
 /// Everything stays on the phone: no network, no API key.
@@ -73,11 +74,28 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window?.rootViewController = ReceiptBridgeViewController()
         window?.makeKeyAndVisible()
 
+        openInvitation(connectionOptions.urlContexts.first?.url)
         SceneDelegateProxy.shared.scene(scene, willConnectTo: session, options: connectionOptions)
     }
 
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
+        if openInvitation(URLContexts.first?.url) { return }
         SceneDelegateProxy.shared.scene(scene, openURLContexts: URLContexts)
+    }
+
+    @discardableResult
+    private func openInvitation(_ url: URL?) -> Bool {
+        guard let url, url.scheme == "tablesplit", url.host == "join",
+              let parts = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              let code = parts.queryItems?.first(where: { $0.name == "room" })?.value,
+              code.range(of: "^[A-F0-9]{8}$", options: .regularExpression) != nil,
+              let fragment = parts.fragment,
+              fragment.range(of: "^invite=[a-f0-9]{48}$", options: .regularExpression) != nil,
+              let target = URL(string: "capacitor://localhost/?join=\(code)#\(fragment)"),
+              let controller = window?.rootViewController as? ReceiptBridgeViewController else { return false }
+        controller.loadViewIfNeeded()
+        controller.webView?.load(URLRequest(url: target))
+        return true
     }
 
     func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {

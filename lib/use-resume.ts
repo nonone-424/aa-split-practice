@@ -1,5 +1,7 @@
 "use client";
 
+import { activeRoomCode } from "./practice-room";
+import { shared, roomRequest } from "./shared-room";
 import { useEffect } from "react";
 
 /**
@@ -11,6 +13,18 @@ import { useEffect } from "react";
  */
 export function useResume(refresh: () => void) {
   useEffect(() => {
+    let stopped = false;
+    let pending = false;
+    const poll = async () => {
+      const code = activeRoomCode();
+      if (pending || document.hidden || !shared(code)) return;
+      pending = true;
+      try { await roomRequest(code); if (!stopped) refresh(); }
+      catch { /* Retain the last snapshot until the connection returns. */ }
+      finally { pending = false; }
+    };
+    void poll();
+    const timer = window.setInterval(poll,2000);
     const onPageShow = (event: PageTransitionEvent) => {
       if (event.persisted) refresh();
     };
@@ -21,6 +35,8 @@ export function useResume(refresh: () => void) {
     window.addEventListener("pageshow", onPageShow);
     document.addEventListener("visibilitychange", onVisible);
     return () => {
+      stopped = true;
+      clearInterval(timer);
       window.removeEventListener("storage", refresh);
       window.removeEventListener("pageshow", onPageShow);
       document.removeEventListener("visibilitychange", onVisible);

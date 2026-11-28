@@ -12,6 +12,7 @@ import {
   getCurrentMemberId, isRoomOwner, memberUrl, loadBill, membersClaiming, saveBill, toggleClaim,
 } from "../../../../lib/practice-room";
 import { useResume } from "../../../../lib/use-resume";
+import { shared, roomRequest } from "../../../../lib/shared-room";
 import "./dishes.css";
 
 export default function DishesPage() {
@@ -41,11 +42,18 @@ export default function DishesPage() {
   const myShare = bill && split && memberId ? split.shares.find(share => share.memberId === memberId) ?? null : null;
   const mySubtotal = myShare?.subtotalCents ?? 0;
 
-  function toggle(itemId: string) {
+  async function toggle(itemId: string) {
     if (!memberId) return;
     // Read the latest persisted bill so two quick taps never overwrite each other.
     const latest = loadBill(code) ?? bill;
     if (!latest) return;
+    if (shared(code)) {
+      try {
+        const selected = !latest.members.find(m=>m.id === memberId)?.claims.includes(itemId);
+        setBill(await roomRequest(code,"claim",{itemId,selected}));
+      } catch { window.alert("Could not update this dish. Check your connection and the table status."); }
+      return;
+    }
     const next = toggleClaim(latest, memberId, itemId);
     saveBill(next);
     setBill({ ...next, members: next.members.map(member => ({ ...member, claims: [...member.claims] })) });

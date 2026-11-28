@@ -9,6 +9,7 @@ import {
 } from "../../../lib/practice-room";
 import { useRouter } from "next/navigation";
 import { copyText } from "../../../lib/clipboard";
+import { publishRoom } from "../../../lib/shared-room";
 import "./invite.css";
 
 export default function InvitePage() {
@@ -21,27 +22,26 @@ export default function InvitePage() {
   const [notice, setNotice] = useState("");
   const [showLink, setShowLink] = useState(false);
 
+  const [attempt, retry] = useState(0);
   useEffect(() => {
     const bill = loadBill(activeRoomCode());
     if (!bill?.payer.name) return;
     setParticipates(Boolean(bill.payer.memberId));
     setPayer(bill.payer.name);
     setRoomCode(bill.roomCode);
-    const link = new URL(memberUrl(bill.roomCode), window.location.origin).href;
-    setRoomLink(link);
     let active = true;
-    QRCode.toDataURL(link, {
-      width: 456,
-      margin: 4,
-      errorCorrectionLevel: "M",
-      color: { dark: "#111A3C", light: "#FFFFFF" },
-    }).then(image => {
+    setNotice("Preparing your invitation…");
+    publishRoom(bill).then(async link => {
+      if (!active) return;
+      setRoomLink(link);
+      setNotice("");
+      const image = await QRCode.toDataURL(link, { width:456, margin:4, color:{dark:"#111A3C",light:"#FFFFFF"} });
       if (active) setQrImage(image);
     }).catch(() => {
-      if (active) setNotice("QR code unavailable. You can still copy the room link.");
+      if (active) setNotice("Connect to the same Wi-Fi as the test server and allow local network access, then try again.");
     });
     return () => { active = false; };
-  }, []);
+  }, [attempt]);
 
   function continueAsPayer() {
     const bill = loadBill(activeRoomCode());
@@ -83,6 +83,7 @@ export default function InvitePage() {
         <Button variant="secondary" onClick={copyRoomLink} disabled={!roomLink}>Copy room link</Button>
         {participates && <Button variant="text" className="invite-back" onClick={continueAsPayer}>My share of the bill</Button>}
         <Button variant="text" onClick={() => router.push(`/new/table?room=${roomCode}`)}>View table progress</Button>
+        {!roomLink && <Button variant="text" onClick={() => retry(n => n+1)}>Retry invitation</Button>}
         {notice && <p className="notice" role="status">{notice}</p>}
         {showLink && <input className="invite-link" aria-label="Room link" value={roomLink} readOnly onFocus={event => event.target.select()} />}
       </div>

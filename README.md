@@ -28,9 +28,12 @@ In Xcode, select the App target → Signing & Capabilities → choose your Apple
 connect and trust your iPhone, select it as the run destination, and press Run. Enable Developer
 Mode on the iPhone if iOS requests it. The device build requires Xcode's signing and provisioning.
 
-The native bundle currently supports the practice room `K7M4` only. It uses local practice data,
-not a shared backend, and native invitation links are not public links until a real backend and
-web origin are configured. Receipt recognition remains a sample-data demo.
+For two-phone testing, set `NEXT_PUBLIC_ROOM_ORIGIN` in `.env.local` to the Mac’s
+Wi-Fi address (for example `http://192.168.1.20:3828`) before the iOS build.
+Run the room service from the backend branch with the exported web directory
+as documented there. Both phones and the Mac must be on the same reachable LAN.
+The invite opens the join page in a browser, with an iOS button for installed
+test builds configured for the same server.
 
 ## Screens
 
@@ -79,9 +82,7 @@ Run it before pushing, especially when you touch the split maths, the claim list
 ## Practice data
 
 The practice build keeps everything on the device: the bill lives in `localStorage` under
-`tablesplit.bill-K7M4` and the current member in `sessionStorage`. There is no backend yet, so
-"sharing" the room link only works on the same browser. Replacing `lib/practice-room.ts` with API
-calls is the intended next step once the backend exists.
+`tablesplit.bill-K7M4` and the current member in `sessionStorage`. Shared rooms also fetch the current bill from the room service.
 
 ## UI rules
 
