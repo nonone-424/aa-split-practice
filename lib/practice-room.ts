@@ -165,6 +165,10 @@ export function getCurrentMemberId(code: string): string | null {
   }
 }
 
+export function clearCurrentMemberId(code:string) {
+  localStorage.removeItem(meKey(code)); sessionStorage.removeItem(meKey(code));
+}
+
 export function toggleClaim(bill: Bill, memberId: string, itemId: string): Bill {
   if (bill.settled) return bill;
   const member = bill.members.find(entry => entry.id === memberId);
@@ -180,9 +184,9 @@ export function membersClaiming(bill: Bill, itemId: string): Member[] {
   return bill.members.filter(member => member.claims.includes(itemId));
 }
 
-export function markPaid(bill: Bill, memberId: string, paid: boolean): Bill {
+export function markPaid(bill: Bill, memberId: string, paid: boolean, note?:string): Bill {
   const member = bill.members.find(entry => entry.id === memberId);
-  if (bill.settled && member && member.id !== payerMemberId(bill)) { member.paid = paid; if (!paid) member.needsReview = false; }
+  if (bill.settled && member && member.id !== payerMemberId(bill)) { member.paid = paid; if (paid) {member.transferredAt ??= Date.now(); if(note!==undefined) member.transferNote=note.trim().slice(0,200);} else {member.needsReview = false; delete member.transferredAt; delete member.transferNote;} }
   return bill;
 }
 

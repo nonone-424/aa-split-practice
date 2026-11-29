@@ -20,7 +20,7 @@ export function useResume(refresh: () => void) {
       if (pending || document.hidden || !shared(code)) return;
       pending = true;
       try { await roomRequest(code); if (!stopped) refresh(); }
-      catch { if (!stopped) window.dispatchEvent(new CustomEvent("tablesplit-sync", {detail:{code,ok:false}})); }
+      catch (error) { if (!stopped) window.dispatchEvent(new CustomEvent("tablesplit-sync", {detail:{code,ok:false,status:(error as {status?:number})?.status}})); }
       finally { pending = false; }
     };
     void poll();
@@ -29,7 +29,7 @@ export function useResume(refresh: () => void) {
       if (event.persisted) refresh();
     };
     const onVisible = () => {
-      if (document.visibilityState === "visible") refresh();
+      if (document.visibilityState === "visible") {refresh();void poll();}
     };
     window.addEventListener("storage", refresh);
     window.addEventListener("pageshow", onPageShow);

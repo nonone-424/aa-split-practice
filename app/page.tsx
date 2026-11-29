@@ -12,8 +12,9 @@ import type { Bill } from "../lib/bill";
 import { billTitle, listSavedBills, paymentComplete } from "../lib/bill-history";
 import { getCurrentMemberId, isRoomOwner, memberUrl, fileToDataUrl } from "../lib/practice-room";
 import { setPendingReceipt } from "../lib/pending-photo";
-import { canReadReceipts } from "../lib/receipt-ocr";
-import { shared, roomRequest } from "../lib/shared-room";
+import { canReadReceipts, readNativeQr } from "../lib/receipt-ocr";
+import { shared, roomRequest, roomOrigin } from "../lib/shared-room";
+import { computeSplit } from "../lib/bill";
 
 export default function HomePage() {
   const router = useRouter();
@@ -23,7 +24,7 @@ export default function HomePage() {
       if (!b.payer.name) return false;
       const me = b.members.find(m=>m.id===getCurrentMemberId(b.roomCode));
       if (isRoomOwner(b.roomCode)) return !b.settled || !paymentComplete(b) || b.members.some(m=>m.needsReview);
-      return me && (!b.settled || !me.paid || me.needsReview);
+      return me && (!b.settled || me.needsReview || (!me.paid && (computeSplit(b).shares.find(s=>s.memberId===me.id)?.totalCents ?? 0)>0));
     }));
     refresh();
     let syncing = false;
@@ -31,7 +32,7 @@ export default function HomePage() {
       if (syncing || document.hidden) return;
       syncing = true;
       try {
-        await Promise.allSettled(listSavedBills().filter(b => shared(b.roomCode) && Date.now() - b.createdAt < 86400000).map(b => roomRequest(b.roomCode)));
+        await Promise.allSettled(listSavedBills().filter(b => shared(b.roomCode) && Date.now() - b.createdAt < 7*86400000).map(b => roomRequest(b.roomCode)));
         refresh();
       } finally { syncing = false; }
     };
@@ -47,6 +48,20 @@ export default function HomePage() {
   const [previewFailed, setPreviewFailed] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+  const [joinOpen,setJoinOpen] = useState(false);
+  const [invite,setInvite] = useState("");
+  function join(value=invite) {
+    try {
+      const url = new URL(value.trim());
+      const code = url.searchParams.get("room") || "";
+      const key = new URLSearchParams(url.hash.slice(1)).get("invite") || "";
+      if (!/^[A-F0-9]{8}$/.test(code) || !/^[a-f0-9]{48}$/.test(key) || url.origin !== roomOrigin(code)) throw new Error();
+      router.push(memberUrl(code)+"#invite="+key);
+    } catch { setError("Paste a valid Table Split invitation from your room server."); }
+  }
+  async function scanInvite() {
+    try { const file=await nativePhoto("camera"); if(!file)return; const result=await readNativeQr(await fileToDataUrl(file)); join(result.value); } catch {setError("Could not read the invitation QR. Try again or paste the link.");}
+  }
 
   useEffect(() => {
     if (!photo) {
@@ -150,7 +165,9 @@ export default function HomePage() {
         <Button variant="secondary" onClick={() => void openPhoto("gallery")}>
           <HomeIcon name="upload" /> Upload a photo
         </Button>
-        <Link href="/new/manual" className="button button--text">Enter manually</Link>
+        <Link href="/new/manual" className="button button--text" onClick={()=>sessionStorage.removeItem("tablesplit.manual-draft")}>Enter manually</Link>
+        <Button variant="text" onClick={()=>{setJoinOpen(v=>!v); setError("");}}>Join a table</Button>
+        {joinOpen && <><label className="manual-field">Invitation link<input className="join-link-input" value={invite} onChange={e=>setInvite(e.target.value)} inputMode="url" autoCapitalize="none" /></label><Button onClick={()=>join()}>Join table</Button>{canReadReceipts()&&<Button variant="secondary" onClick={scanInvite}>Scan invitation QR</Button>}</>}
         {photo && (
           <>
             <p className="selection-status" role="status">

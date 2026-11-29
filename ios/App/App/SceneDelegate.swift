@@ -2,6 +2,7 @@ import UIKit
 import Capacitor
 import Vision
 import WebKit
+import Photos
 
 /// Reads the printed text on a receipt with the on-device Vision framework.
 /// Everything stays on the phone: no network, no API key.
@@ -10,8 +11,39 @@ public class ReceiptOcrPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "ReceiptOcrPlugin"
     public let jsName = "ReceiptOcr"
     public let pluginMethods: [CAPPluginMethod] = [
-        CAPPluginMethod(name: "recognize", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "recognize", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "saveImage", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "readQr", returnType: CAPPluginReturnPromise)
     ]
+
+    private func imageFromCall(_ call: CAPPluginCall) -> UIImage? {
+        guard let url = call.getString("dataUrl"), let comma = url.firstIndex(of: ","),
+              let data = Data(base64Encoded: String(url[url.index(after: comma)...])) else { return nil }
+        return UIImage(data: data)
+    }
+
+    @objc func saveImage(_ call: CAPPluginCall) {
+        guard let image = imageFromCall(call) else { call.reject("Invalid image"); return }
+        PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
+            guard status == .authorized || status == .limited else { call.reject("Photo access denied"); return }
+            PHPhotoLibrary.shared().performChanges({ PHAssetChangeRequest.creationRequestForAsset(from: image) }) { success, error in
+                if success { call.resolve() } else { call.reject("Could not save image", nil, error) }
+            }
+        }
+    }
+
+    @objc func readQr(_ call: CAPPluginCall) {
+        guard let image = imageFromCall(call)?.cgImage else { call.reject("Invalid image"); return }
+        DispatchQueue.global(qos: .userInitiated).async {
+            let request = VNDetectBarcodesRequest()
+            request.symbologies = [.qr]
+            do {
+                try VNImageRequestHandler(cgImage: image).perform([request])
+                guard let payload = request.results?.first?.payloadStringValue else { call.reject("No QR found"); return }
+                call.resolve(["value": payload])
+            } catch { call.reject("Could not read QR", nil, error) }
+        }
+    }
 
     @objc func recognize(_ call: CAPPluginCall) {
         guard let dataUrl = call.getString("dataUrl"),

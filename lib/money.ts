@@ -11,5 +11,7 @@ export function rm(cents: number): string {
 export function parseAmount(value: string): number | null {
   const trimmed = value.trim();
   if (!/^\d+(\.\d{1,2})?$/.test(trimmed)) return null;
-  return Math.round(Number(trimmed) * 100);
+  const [whole, fraction = ""] = trimmed.split(".");
+  const cents = Number(whole) * 100 + Number(fraction.padEnd(2,"0"));
+  return Number.isSafeInteger(cents) && cents <= 100000000 ? cents : null;
 }

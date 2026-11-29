@@ -17,7 +17,7 @@ export function BillHeader({ backHref, backLabel, title, description, navigation
       const detail = (event as CustomEvent).detail;
       if (!detail || detail.code !== activeRoomCode()) return;
       const last = lastRoomSync(detail.code);
-      setSyncMessage(detail.ok ? "" : `Connection unavailable. ${last ? `Last synced ${new Date(last).toLocaleTimeString()}.` : "Waiting to sync."}`);
+      setSyncMessage(detail.ok ? "" : `${detail.status===404?"Room expired or unavailable.":detail.status===403?"Invitation unavailable.":detail.status>=500?"Server unavailable.":"Connection unavailable."} ${last ? `Last synced ${new Date(last).toLocaleTimeString()}.` : "Waiting to sync."}`);
     };
     window.addEventListener("tablesplit-sync",update);
     return () => window.removeEventListener("tablesplit-sync",update);

@@ -426,7 +426,7 @@ await step("08H 汇总：显示成员已付状态", async () => {
     localStorage.setItem("tablesplit.bill-" + sessionStorage.getItem("tablesplit.active-room"), JSON.stringify(bill));
   });
   await page.goto(`${BASE}/new/table/summary`, { waitUntil: "networkidle" });
-  expect((await body()).includes("Marked paid"), "汇总里没有已付标记");
+  expect((await body()).includes("Transfer reported"), "汇总里没有已付标记");
 });
 
 /* ---------- 11 manual equal split ---------- */
@@ -485,6 +485,7 @@ await step("11 均摊：第二人加入后各 RM 12.00", async () => {
 
 await step("11 均摊：结算汇总", async () => {
   await page.getByRole("button", { name: "Settle bill" }).click();
+  await page.getByRole("button", { name: "Confirm and settle" }).click();
   await page.waitForTimeout(800);
   const text = await body();
   expect(text.includes("Bill summary"), "没有进入汇总");

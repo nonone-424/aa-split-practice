@@ -9,6 +9,9 @@ export type Member = {
   paid: boolean;
   ready?: boolean;
   needsReview?: boolean;
+  transferredAt?: number;
+  transferNote?: string;
+  reviewedAt?: number;
 };
 
 export type BillMode = "dishes" | "equal";
@@ -28,6 +31,7 @@ export type Bill = {
   payer: { memberId?: string | null; name: string; phone: string; qrDataUrl: string };
   members: Member[];
   settled: boolean;
+  settlement?: SplitResult;
   tableSharedItemIds?: string[];
   createdAt: number;
 };
@@ -100,6 +104,7 @@ export function portionItems(items: BillItem[]): BillItem[] {
 }
 
 export function computeSplit(bill: Bill): SplitResult {
+  if (bill.settled && bill.settlement) return bill.settlement;
   if (bill.mode === "equal") return computeEqualSplit(bill);
   const subtotals = new Map<string, number>(bill.members.map(member => [member.id, 0]));
   const unclaimedItemIds: string[] = [];
@@ -135,12 +140,13 @@ export function computeSplit(bill: Bill): SplitResult {
   const adjustmentWeights = bill.adjustmentMode === "equal" ? weights.map(() => 1) : gross;
   const allocatedDifference = bill.adjustmentMode === "proportional" ? Math.round(difference * claimedRatio) : difference;
   const adjustments = distributeRemainder(allocatedDifference, adjustmentWeights);
-  const payerIndex = Math.max(0, bill.members.findIndex(member => member.id === payerMemberId(bill)));
+  const payerIndex = bill.members.findIndex(member => member.id === payerMemberId(bill));
+  const roundingParts = payerIndex < 0 ? distributeRemainder(bill.roundingCents, weights) : [];
   const shares: MemberShare[] = bill.members.map((member, index) => {
     const subtotalCents = subtotals.get(member.id) ?? 0;
     const serviceCents = serviceParts[index];
     const sstCents = sstParts[index];
-    const roundingCents = index === payerIndex ? bill.roundingCents : 0;
+    const roundingCents = payerIndex < 0 ? roundingParts[index] : index === payerIndex ? bill.roundingCents : 0;
     return {
       memberId: member.id,
       adjustmentCents: adjustments[index],
@@ -186,8 +192,11 @@ export function settleBill(bill: Bill, confirmed: string[] = []): Bill {
   if (bill.settled || !bill.members.length) return bill;
   const ids = computeSplit(bill).unclaimedItemIds;
   if (ids.length !== confirmed.length || ids.some(id => !confirmed.includes(id))) return bill;
-  return { ...bill, settled: true, tableSharedItemIds: ids,
+  const next = { ...bill, settled: true, settlement:undefined, tableSharedItemIds: ids,
     members: ids.length ? bill.members.map(m => ({ ...m, claims: [...m.claims, ...ids] })) : bill.members };
+  const result=computeSplit(next);
+  if(result.allocatedTotalCents!==next.receiptTotalCents || result.shares.some(s=>s.totalCents<0)) return bill;
+  return {...next,settlement:result};
 }
 
 export function shareFor(result: SplitResult, memberId: string): MemberShare | null {

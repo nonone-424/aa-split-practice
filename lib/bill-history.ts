@@ -1,5 +1,5 @@
 import type { Bill } from "./bill";
-import { payerMemberId } from "./bill";
+import { payerMemberId, computeSplit } from "./bill";
 import { loadBill } from "./practice-room";
 
 export function listSavedBills(): Bill[] {
@@ -17,7 +17,8 @@ export const listSettledBills = () => listSavedBills().filter(bill => bill.settl
 
 export function paymentComplete(bill: Bill) {
   const payer = payerMemberId(bill);
-  return bill.members.every(member => member.id === payer || member.paid);
+  const shares = computeSplit(bill).shares;
+  return bill.members.every(member => member.id === payer || (shares.find(s=>s.memberId===member.id)?.totalCents ?? 0) <= 0 || (member.paid && !member.needsReview));
 }
 
 export function billTitle(bill: Bill) {

@@ -7,7 +7,8 @@ import { Button } from "../../../../components/Button";
 import { payerMemberId, computeSplit, distributeRemainder, shareFor } from "../../../../lib/bill";
 import type { Bill } from "../../../../lib/bill";
 import { money, rm } from "../../../../lib/money";
-import { getCurrentMemberId, memberUrl, loadBill, membersClaiming } from "../../../../lib/practice-room";
+import { getCurrentMemberId, memberUrl, loadBill, membersClaiming, clearCurrentMemberId, saveBill, isRoomOwner } from "../../../../lib/practice-room";
+import { shared,roomRequest } from "../../../../lib/shared-room";
 import { useResume } from "../../../../lib/use-resume";
 import "./share.css";
 
@@ -26,7 +27,7 @@ export default function SharePage() {
     if (loaded && current) {
       setBill(loaded);
       setMemberId(current);
-    }
+    } else {setBill(null);setMemberId(null);}
     setReady(true);
   }, [code]);
   useEffect(refresh, [refresh]);
@@ -80,7 +81,7 @@ export default function SharePage() {
       />
 
       <section className={`share-banner ${me.paid ? "share-banner--paid" : ""}`} aria-label="Amount due">
-        <p className="share-banner-label">{!bill.settled ? "Estimated share" : payer ? "Your own share" : me.needsReview ? "Transfer needs review" : me.paid ? `Transfer reported to ${payerName}` : `You owe ${payerName}`}</p>
+        <p className="share-banner-label">{!bill.settled ? "Estimated share" : payer ? "Your own share" : share.totalCents<=0 ? "No payment required" : me.needsReview ? "Transfer needs review" : me.paid ? `Transfer reported to ${payerName}` : `You owe ${payerName}`}</p>
         <p className="share-banner-amount">{rm(share.totalCents)}</p>
       </section>
 
@@ -125,7 +126,7 @@ export default function SharePage() {
 
       <div className="share-footer">
         {payer ? <Button onClick={() => router.push(bill.settled ? `/new/table/summary?room=${code}` : `/new/table?room=${code}`)}>View table progress</Button> :
-          !bill.settled ? <p role="status">Waiting for {payerName} to settle the bill.</p> : me.paid ? (
+          !bill.settled ? <><p role="status">Waiting for {payerName} to settle the bill.</p>{!isRoomOwner(code)&&<Button variant="text" onClick={async()=>{if(!window.confirm("Leave this table?"))return;try{if(shared(code))await roomRequest(code,"leave",{});else saveBill({...bill,members:bill.members.filter(m=>m.id!==me.id)});clearCurrentMemberId(code);router.replace("/");}catch{window.alert("Could not leave table.");}}}>Leave table</Button>}</> : share.totalCents<=0 ? <Button onClick={()=>router.replace("/")}>Done · Back to home</Button> : me.paid ? (
           <>
             <p className="share-paid" role="status">{me.needsReview ? "Check your transfer receipt and contact the payer." : "Your transfer update has been shared."}</p>
             <Button variant="secondary" onClick={() => router.push(memberUrl(code, "/paid"))}>View payment record</Button>

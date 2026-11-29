@@ -60,6 +60,9 @@ export default function BillSummaryPage() {
 
   const payerName = bill.payer.name || "You";
   const equal = bill.mode === "equal";
+  const own = split.shares.find(s=>s.memberId===payerMemberId(bill))?.totalCents ?? 0;
+  const transfers=split.shares.filter(s=>s.memberId!==payerMemberId(bill)&&s.totalCents>0);
+  const reported=transfers.filter(s=>bill.members.find(m=>m.id===s.memberId)?.paid);
 
   return (
     <main className="summary-screen">
@@ -78,17 +81,18 @@ export default function BillSummaryPage() {
 
       <div className="summary-total"><span>Awaiting transfer updates</span><strong>{rm(split.shares.reduce((sum, share) =>
         share.memberId === payerMemberId(bill) || bill.members.find(member => member.id === share.memberId)?.paid ? sum : sum + share.totalCents, 0))}</strong></div>
+      <div className="summary-note">Your share <strong>{rm(own)}</strong> · Transfers reported <strong>{rm(reported.reduce((sum,s)=>sum+s.totalCents,0))}</strong></div>
 
-      <p className="summary-note" role="status">{bill.members.filter(m => m.id !== payerMemberId(bill) && m.paid).length} of {bill.members.filter(m => m.id !== payerMemberId(bill)).length} transfers reported. {paymentComplete(bill) && "All transfer updates received."} {bill.members.some(m=>m.needsReview) && "Some transfers need review."}</p>
+      <p className="summary-note" role="status">{reported.length} of {transfers.length} transfers reported. {paymentComplete(bill) && "All transfer updates received."} {bill.members.some(m=>m.needsReview) && `${bill.members.filter(m=>m.needsReview).length} transfers need review.`}</p>
       <section className="summary-who" aria-label="Who owes what">
         <h2>Who owes what</h2>
         <ul>
           {bill.members.map((member) => {
             const share = split.shares.find(entry => entry.memberId === member.id);
-            const role = member.id === payerMemberId(bill) ? "You paid" : member.needsReview ? "Needs review" : member.paid ? "Transfer reported" : "Awaiting transfer";
+            const role = member.id === payerMemberId(bill) ? "You paid" : (share?.totalCents??0)<=0 ? "No payment required" : member.needsReview ? "Needs review" : member.paid ? "Transfer reported" : "Awaiting transfer";
             return (
               <li key={member.id}>
-                <span className="summary-name">{member.name}<small> · {role}</small>{member.id !== payerMemberId(bill) && member.paid && <button className="transfer-review" disabled={busy} onClick={() => reviewTransfer(member.id,!member.needsReview)}>{member.needsReview ? "Resolve review" : "Flag for review"}</button>}</span>
+                <span className="summary-name">{member.name}<small> · {role}</small>{member.transferNote&&<small className="history-meta">{member.transferNote}</small>}{member.transferredAt&&<small className="history-meta">{new Date(member.transferredAt).toLocaleString()}</small>}{member.id !== payerMemberId(bill) && member.paid && <button className="transfer-review" disabled={busy} onClick={() => reviewTransfer(member.id,!member.needsReview)}>{member.needsReview ? "Resolve review" : "Flag for review"}</button>}</span>
                 <span className="summary-value">{rm(share?.totalCents ?? 0)}</span>
               </li>
             );

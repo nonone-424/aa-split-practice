@@ -37,8 +37,17 @@ test("settlement requires consent for the remaining soup and allocates the exact
   assert.deepEqual(result.shares.map(share => share.totalCents), [28600, 36600]);
 });
 test("proportional discounts conserve the confirmed amount to the cent", () => {
-  const settled = settleBill(bill, [receipt.items.at(-1).id]);
-  const result = computeSplit({ ...settled, adjustmentMode: "proportional", receiptTotalCents: 61999 });
+  const settled = settleBill({...bill, adjustmentMode: "proportional", receiptTotalCents: 61999}, [receipt.items.at(-1).id]);
+  const result = computeSplit(settled);
   assert.equal(result.allocatedTotalCents, 61999);
   assert.equal(result.shares.reduce((sum, row) => sum + row.adjustmentCents, 0), -401);
+});
+
+test("rounding without a participating payer is allocated across diners and settlement remains frozen",()=>{
+  const draft={mode:"dishes",items:[{id:"dish",name:"Dish",cents:1000}],receiptTotalCents:1003,serviceCents:0,sstCents:0,roundingCents:3,payer:{name:"Host",memberId:null},members:[{id:"a",claims:["dish"]},{id:"b",claims:["dish"]}],settled:false};
+  const settled=settleBill(draft);
+  assert.equal(settled.settled,true);
+  assert.equal(computeSplit(settled).allocatedTotalCents,1003);
+  assert.deepEqual(computeSplit(settled).shares.map(s=>s.totalCents),[502,501]);
+  assert.deepEqual(computeSplit({...settled,receiptTotalCents:9999}),settled.settlement);
 });

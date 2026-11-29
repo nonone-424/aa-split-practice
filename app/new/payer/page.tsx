@@ -21,10 +21,13 @@ export default function PayerPage() {
   const [previewFailed, setPreviewFailed] = useState(false);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [remember,setRemember] = useState(false);
+  const [saved,setSaved] = useState<{name:string;phone:string;qrDataUrl:string}|null>(null);
   const [backHref, setBackHref] = useState("/new/review");
   const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    try {setSaved(JSON.parse(localStorage.getItem("tablesplit.payer-profile") || "null"));}catch{}
     if (window.location.search.includes("manual=1")) setBackHref("/new/manual");
     const bill = loadBill(activeRoomCode());
     if (!bill) return;
@@ -93,6 +96,7 @@ export default function PayerPage() {
     });
     if (!updated) { setError("Start a bill first."); setSaving(false); return; }
     setRoomOwner(code);
+    if(remember) {try{localStorage.setItem("tablesplit.payer-profile",JSON.stringify({name:name.trim(),phone:phone.trim(),qrDataUrl}));}catch{}}
     setSaving(false);
     router.push("/new/invite");
   }
@@ -104,9 +108,10 @@ export default function PayerPage() {
     <main className="payer-screen">
       <BillHeader backHref={backHref} backLabel={backHref === "/new/manual" ? "Back to bill amount" : "Back to receipt review"} title="Who paid?" description="Friends will transfer their share to you." />
       <form className="payer-form" onSubmit={createRoom}>
+        {saved&&<Button variant="secondary" onClick={()=>{setName(saved.name);setPhone(saved.phone);setExistingQr(saved.qrDataUrl);setQr(null);}}>Use saved payment details</Button>}
         <label className="payer-field">
           <span>Your name</span>
-          <input type="text" value={name} autoComplete="name" onChange={event => setName(event.target.value)} required />
+          <input type="text" autoFocus enterKeyHint="next" value={name} autoComplete="name" maxLength={120} onChange={event => setName(event.target.value)} required />
         </label>
         <label className="payer-field">
           <span>Your phone number</span>
@@ -128,6 +133,8 @@ export default function PayerPage() {
             )}
           </button>
         </section>
+        <label><input type="checkbox" checked={remember} onChange={e=>setRemember(e.target.checked)} /> Remember payment details on this device</label>
+        {saved&&<Button variant="text" onClick={()=>{localStorage.removeItem("tablesplit.payer-profile");setSaved(null);}}>Forget saved details</Button>}
         <div className="payer-footer">
           {error && <p className="error-message" role="alert">{error}</p>}
           <Button type="submit" disabled={saving}>{saving ? "Creating room…" : "Create room"}</Button>

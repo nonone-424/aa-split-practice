@@ -39,6 +39,16 @@ body {
   color: var(--blue);
 }
 .home-icon { flex: 0 0 24px; width: 24px; height: 24px; }
+.join-link-input, .history-search { width:100%; min-height:48px; padding:10px 12px; border:1px solid #778098; border-radius:8px; background:white; color:var(--ink); }
+.receipt-original { margin:12px 0; color:var(--blue); }
+.receipt-original img { width:100%; margin-top:10px; border-radius:10px; }
+.receipt-scroll { overflow:auto; }
+.claim-filters { display:flex; gap:8px; padding:8px 0; }
+.claim-filters button { flex:1; min-height:44px; border:1px solid var(--blue); border-radius:10px; color:var(--blue); }
+.claim-filters button[aria-pressed=true] { background:var(--blue); color:white; }
+.settlement-preview { list-style:none; padding:0; max-height:40vh; overflow:auto; }
+.settlement-preview li { display:flex; justify-content:space-between; padding:10px 0; }
+.table-members { margin-top:16px; }
 .intro { padding-top: 16px; }
 .intro h1 {
   margin: 0;

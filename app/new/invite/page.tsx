@@ -10,6 +10,8 @@ import {
 import { useRouter } from "next/navigation";
 import { copyText } from "../../../lib/clipboard";
 import { publishRoom } from "../../../lib/shared-room";
+import { useResume } from "../../../lib/use-resume";
+import { useCallback } from "react";
 import "./invite.css";
 
 export default function InvitePage() {
@@ -21,6 +23,10 @@ export default function InvitePage() {
   const [qrImage, setQrImage] = useState("");
   const [notice, setNotice] = useState("");
   const [showLink, setShowLink] = useState(false);
+  const [members,setMembers] = useState<string[]>([]);
+  const refresh = useCallback(()=>setMembers(loadBill(activeRoomCode())?.members.map(m=>m.name) ?? []),[]);
+  useEffect(refresh,[refresh]);
+  useResume(refresh);
 
   const [attempt, retry] = useState(0);
   useEffect(() => {
@@ -38,7 +44,7 @@ export default function InvitePage() {
       const image = await QRCode.toDataURL(link, { width:456, margin:4, color:{dark:"#111A3C",light:"#FFFFFF"} });
       if (active) setQrImage(image);
     }).catch(() => {
-      if (active) setNotice("Connect to the same Wi-Fi as the test server and allow local network access, then try again.");
+      if (active) setNotice("Could not prepare the invitation. Check your connection and try again.");
     });
     return () => { active = false; };
   }, [attempt]);
@@ -78,6 +84,7 @@ export default function InvitePage() {
           {qrImage && <img src={qrImage} width={152} height={152} alt={`Scan to join room ${roomCode}`} />}
         </div>
       </section>
+      <p className="notice">{members.length} joined{members.length ? ` · ${members.join(", ")}` : ""}</p>
       <div className="invite-actions">
         <Button onClick={shareRoomLink} disabled={!roomLink}>Share on WhatsApp</Button>
         <Button variant="secondary" onClick={copyRoomLink} disabled={!roomLink}>Copy room link</Button>

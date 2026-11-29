@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { BillHeader } from "../../../components/BillHeader";
@@ -15,6 +15,14 @@ export default function ManualBillPage() {
   const [total, setTotal] = useState("");
   const [error, setError] = useState("");
   const cents = parseAmount(total);
+  const amountInput = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    try { const draft = JSON.parse(sessionStorage.getItem("tablesplit.manual-draft") || "null"); if (draft) { setDescription(draft.description); setTotal(draft.total); } } catch {}
+  }, []);
+  function updateDraft(description: string, total: string) {
+    setDescription(description); setTotal(total); setError("");
+    sessionStorage.setItem("tablesplit.manual-draft",JSON.stringify({description,total}));
+  }
 
   function create(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -40,17 +48,21 @@ export default function ManualBillPage() {
           <input
             type="text"
             autoFocus
+            enterKeyHint="next"
             value={description}
             maxLength={60}
-            onChange={event => setDescription(event.target.value)}
+            onChange={event => updateDraft(event.target.value,total)}
+            onKeyDown={event=>{if(event.key === "Enter") {event.preventDefault(); amountInput.current?.focus();}}}
           />
         </label>
         <label className="manual-field">
           <span>Total amount (RM)</span>
           <input
             inputMode="decimal"
+            ref={amountInput}
+            enterKeyHint="done"
             value={total}
-            onChange={event => { setTotal(event.target.value); setError(""); }}
+            onChange={event => updateDraft(description,event.target.value)}
             required
           />
         </label>

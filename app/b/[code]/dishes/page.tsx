@@ -9,7 +9,7 @@ import { computeSplit } from "../../../../lib/bill";
 import type { Bill } from "../../../../lib/bill";
 import { money, rm } from "../../../../lib/money";
 import {
-  getCurrentMemberId, isRoomOwner, memberUrl, loadBill, membersClaiming, saveBill, toggleClaim,
+  getCurrentMemberId, isRoomOwner, memberUrl, loadBill, membersClaiming, saveBill, toggleClaim, clearCurrentMemberId,
 } from "../../../../lib/practice-room";
 import { useResume } from "../../../../lib/use-resume";
 import { shared, roomRequest } from "../../../../lib/shared-room";
@@ -23,6 +23,7 @@ export default function DishesPage() {
   const [memberId, setMemberId] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [filter,setFilter] = useState("all");
 
   const refresh = useCallback(() => {
     const loaded = loadBill(code);
@@ -30,7 +31,7 @@ export default function DishesPage() {
     if (loaded && current && loaded.members.some(entry => entry.id === current)) {
       setBill(loaded);
       setMemberId(current);
-    }
+    } else {setBill(null);setMemberId(null);}
     setReady(true);
   }, [code]);
   useEffect(refresh, [refresh]);
@@ -110,7 +111,8 @@ export default function DishesPage() {
       </div>
 
       <ul className="dish-list">
-        {bill.items.map(item => {
+        <li className="claim-filters" role="group" aria-label="Filter dishes">{[["all","All"],["mine","Mine"],["unclaimed","Unclaimed"]].map(([key,label])=><button key={key} aria-pressed={filter===key} onClick={()=>setFilter(key)}>{label}</button>)}</li>
+        {bill.items.filter(item=>filter==="all" || (filter==="mine" ? me.claims.includes(item.id) : !membersClaiming(bill,item.id).length)).map(item => {
           const claimers = membersClaiming(bill, item.id);
           const mine = claimers.some(member => member.id === me.id);
           const others = claimers.filter(member => member.id !== me.id).map(member => member.name);
@@ -157,6 +159,7 @@ export default function DishesPage() {
             </div>
             <Button disabled={busy} onClick={finishPicking}>{me.ready ? "Edit selections" : "Done picking"}</Button>
             <Link className="claim-payer-link" href="/">Back to home</Link>
+            {!isRoomOwner(code)&&<button className="claim-payer-link" disabled={busy} onClick={async()=>{if(!window.confirm("Leave this table and release your dishes?"))return;setBusy(true);try{if(shared(code))await roomRequest(code,"leave",{});else saveBill({...bill,members:bill.members.filter(m=>m.id!==me.id)});clearCurrentMemberId(code);router.replace("/");}catch{window.alert("Could not leave table.");}finally{setBusy(false);}}}>Leave table</button>}
             {isRoomOwner(code) && <Link className="claim-payer-link" href={`/new/table?room=${code}`}>Payer tools — settle the table</Link>}
           </>
         )}

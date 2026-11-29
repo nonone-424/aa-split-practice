@@ -37,6 +37,7 @@ export default function ReviewReceipt() {
   const [price, setPrice] = useState("");
   const [printed, setPrinted] = useState<number | null>(null);
   const [error, setError] = useState("");
+  const [zoomed,setZoomed]=useState(false);
 
   const dialog = useRef<HTMLDialogElement>(null);
 
@@ -158,6 +159,7 @@ export default function ReviewReceipt() {
           )}
         </div>
       )}
+      {photo.current && <details className="receipt-original"><summary>View original receipt</summary><button className="button button--text" onClick={()=>setZoomed(v=>!v)}>{zoomed?"Fit receipt":"Zoom receipt"}</button><div className="receipt-scroll"><img style={{width:zoomed?"200%":"100%",maxWidth:"none"}} src={photo.current.dataUrl} alt="Original receipt" /></div></details>}
 
       <section className="review-items" aria-label="Receipt items">
         {items.map(item => (

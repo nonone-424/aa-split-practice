@@ -9,7 +9,7 @@ import type { Bill } from "../../../lib/bill";
 import { money, rm } from "../../../lib/money";
 import { isRoomOwner, loadBill, membersClaiming, activeRoomCode, saveBill } from "../../../lib/practice-room";
 import { useResume } from "../../../lib/use-resume";
-import { shared, roomRequest } from "../../../lib/shared-room";
+import { shared, roomRequest, roomRevision } from "../../../lib/shared-room";
 import "./table.css";
 
 export default function TablePage() {
@@ -20,6 +20,12 @@ export default function TablePage() {
   const [owner, setOwner] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const [confirmation, setConfirmation] = useState({ snapshot: "", count: 0, unfinished: 0 });
+  async function removeMember(memberId:string) {
+    if (!bill || !owner || busy || bill.settled || !window.confirm("Remove this member and release their dishes?")) return;
+    setBusy(true);
+    try { if (shared(bill.roomCode)) setBill(await roomRequest(bill.roomCode,"remove",{memberId})); else { const next={...bill,members:bill.members.filter(m=>m.id!==memberId)};saveBill(next);setBill(next); } }
+    catch { window.alert("Could not remove this member. Try again."); } finally {setBusy(false);}
+  }
 
   const refresh = useCallback(() => {
     setBill(loadBill(activeRoomCode()));
@@ -42,7 +48,7 @@ export default function TablePage() {
     const ids = computeSplit(latest).unclaimedItemIds;
     const unfinished = latest.mode === "equal" ? [] : latest.members.filter(m => !m.ready).map(m => m.id);
     const snapshot = JSON.stringify([latest.createdAt, latest.members, latest.items.filter(i => ids.includes(i.id))]);
-    if ((ids.length || unfinished.length) && (!confirmed || snapshot !== confirmation.snapshot)) {
+    if (!confirmed || snapshot !== confirmation.snapshot) {
       setConfirmation({ snapshot, count: ids.length, unfinished: unfinished.length });
       if (!dialog.current?.open) dialog.current?.showModal();
       return;
@@ -51,12 +57,13 @@ export default function TablePage() {
     setBusy(true);
     if (shared(latest.roomCode)) {
       try {
-        await roomRequest(latest.roomCode,"settle",{ids,members:latest.members.map(m=>m.id),unfinished});
+        await roomRequest(latest.roomCode,"settle",{ids,members:latest.members.map(m=>m.id),unfinished,revision:roomRevision(latest.roomCode)});
         router.push(`/new/table/summary?room=${latest.roomCode}`);
       } catch { setBusy(false); window.alert("Could not settle. Refresh the table and try again."); }
       return;
     }
     const next = settleBill(latest, ids);
+    if(!next.settled){setBusy(false);window.alert("The bill amounts do not balance. Review the receipt before settling.");return;}
     saveBill(next);
     setBill(next);
     router.push(`/new/table/summary?room=${next.roomCode}`);
@@ -151,6 +158,7 @@ export default function TablePage() {
         <span>Bill total</span>
         <strong>{rm(bill.receiptTotalCents)}</strong>
       </div>
+      {!bill.settled && owner && <section className="summary-who table-members"><h2>Members · {bill.members.length}</h2><ul>{bill.members.map(m=><li key={m.id}><span>{m.name} · {equal ? "Joined" : m.ready ? "Ready" : "Picking"}</span>{m.id!==payerMemberId(bill)&&<button disabled={busy} className="transfer-review" onClick={()=>removeMember(m.id)}>Remove</button>}</li>)}</ul></section>}
 
       <div className="table-footer">
         {bill.settled ? (
@@ -179,6 +187,7 @@ export default function TablePage() {
       <dialog ref={dialog} className="settle-confirm" aria-labelledby="settle-title" aria-describedby="settle-message">
         <h2 id="settle-title">Settle this table?</h2>
         <p id="settle-message">{confirmation.count > 0 && `${confirmation.count} unclaimed dishes will be split equally among everyone. `}{confirmation.unfinished > 0 && `${confirmation.unfinished} members are still picking.`}</p>
+        <ul className="settlement-preview">{computeSplit(settleBill(bill,unclaimed)).shares.map(s=><li key={s.memberId}>{bill.members.find(m=>m.id===s.memberId)?.name} <strong>{rm(s.totalCents)}</strong></li>)}</ul>
         <Button onClick={() => settle(true)}>Confirm and settle</Button>
         <Button variant="secondary" onClick={() => dialog.current?.close()}>Cancel</Button>
       </dialog>
