@@ -22,8 +22,10 @@ sen; rounding can be negative, and an unreadable receipt total is null.
 The app continues using its existing on-device OCR. Connect the review screen
 to the deployed HTTPS endpoint once the official integration has been tested.
 
+The live shared-room demo is [AA Split](https://aa-split.netlify.app/). Netlify Functions and PostgreSQL serve the public HTTPS room API. The current deployment was uploaded as a source bundle containing the committed backend and frontend web sources. GitHub continuous deployment can be connected after the repository owner grants access.
+
 For a same-Wi-Fi device test, build the frontend static export with
 NEXT_PUBLIC_ROOM_ORIGIN set to the Mac's reachable HTTP origin. Run
 `ROOM_HOST=0.0.0.0 TABLESPLIT_WEB_DIR=/absolute/path/to/out npm run rooms`.
 The default port is 3828. Keep the Mac awake. Guest links grant room access,
-and active rooms are held in memory for 24 hours or until the process exits.
+and rooms are stored in local JSON files or cloud PostgreSQL with a seven-day expiration.
