@@ -1,12 +1,16 @@
-# Table Split
+# AA Split
 
 Split a receipt with friends, claim dishes, and calculate everyone's share.
 
-## 📱 Try Table Split on your phone
+## 📱 Try AA Split on your phone
 
-**Public mobile demo:** awaiting deployment authorization. The HTTPS link will be placed here after the deployment is verified.
+### [▶ Open AA Split — Live mobile demo](https://aa-split.netlify.app/)
 
-**Local test version (same Wi-Fi as the demo host):** [Open Table Split](http://192.168.0.39:3828/). The host Mac must be running the room service.
+Open the link directly on iPhone or Android, or scan this QR code with your phone's Camera app.
+
+<a href="https://aa-split.netlify.app/"><img src="assets/aa-split-demo-qr.png" width="180" alt="Scan to open AA Split public demo" /></a>
+
+The demo uses the shared cloud backend, so phones may use different Wi-Fi or mobile data connections.
 
 ### Two-phone demo
 
@@ -19,6 +23,6 @@ The mobile browser version requires no installation. In supported browsers, **Ad
 
 ## Source code
 
-- [Frontend and iOS app](../../tree/frontend)
-- [Backend and cloud deployment](../../tree/backend)
-- [Mobile demo setup](../../tree/frontend#mobile-demo)
+- [Frontend and iOS app](https://github.com/nonone-424/aa-split-practice/tree/frontend)
+- [Backend and cloud deployment](https://github.com/nonone-424/aa-split-practice/tree/backend)
+- [Mobile demo setup](https://github.com/nonone-424/aa-split-practice/tree/frontend#mobile-demo)
