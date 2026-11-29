@@ -10,7 +10,8 @@ import { HomeIcon } from "../components/HomeIcons";
 import { isNativeApp, nativePhoto } from "../lib/native-photo";
 import type { Bill } from "../lib/bill";
 import { billTitle, listSavedBills, paymentComplete } from "../lib/bill-history";
-import { getCurrentMemberId, isRoomOwner, memberUrl, fileToDataUrl } from "../lib/practice-room";
+import { getCurrentMemberId, isRoomOwner, memberUrl, fileToDataUrl, SAMPLE_RECEIPT } from "../lib/practice-room";
+import { money } from "../lib/money";
 import { setPendingReceipt } from "../lib/pending-photo";
 import { canReadReceipts, readNativeQr } from "../lib/receipt-ocr";
 import { shared, roomRequest, roomOrigin } from "../lib/shared-room";
@@ -50,6 +51,17 @@ export default function HomePage() {
   const [error, setError] = useState("");
   const [joinOpen,setJoinOpen] = useState(false);
   const [invite,setInvite] = useState("");
+  const [web,setWeb] = useState(false);
+  useEffect(()=>setWeb(!isNativeApp()),[]);
+  function openSampleReceipt() {
+    const receipt = SAMPLE_RECEIPT;
+    sessionStorage.setItem("tablesplit.review-items",JSON.stringify({
+      items:[...receipt.items,receipt.missingItem],
+      amounts:{service:money(receipt.serviceCents),tax:money(receipt.sstCents),receipt:money(receipt.receiptTotalCents)},
+      adjustment:"",sample:true,printed:receipt.receiptTotalCents,
+    }));
+    router.push("/new/review");
+  }
   function join(value=invite) {
     try {
       const url = new URL(value.trim());
@@ -166,6 +178,7 @@ export default function HomePage() {
           <HomeIcon name="upload" /> Upload a photo
         </Button>
         <Link href="/new/manual" className="button button--text" onClick={()=>sessionStorage.removeItem("tablesplit.manual-draft")}>Enter manually</Link>
+        {web && <Button variant="text" onClick={openSampleReceipt}>Try a sample receipt</Button>}
         <Button variant="text" onClick={()=>{setJoinOpen(v=>!v); setError("");}}>Join a table</Button>
         {joinOpen && <><label className="manual-field">Invitation link<input className="join-link-input" value={invite} onChange={e=>setInvite(e.target.value)} inputMode="url" autoCapitalize="none" /></label><Button onClick={()=>join()}>Join table</Button>{canReadReceipts()&&<Button variant="secondary" onClick={scanInvite}>Scan invitation QR</Button>}</>}
         {photo && (

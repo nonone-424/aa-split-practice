@@ -3,6 +3,17 @@
 Split a receipt with friends. Payer photographs the receipt, the AI reads the dishes, friends
 claim what they ate, and the app works out what everyone owes.
 
+## Mobile demo
+
+The judge-facing HTTPS deployment is awaiting repository-owner authorization. For the current local-network demo, open the running room server on a phone connected to the same Wi-Fi as the Mac. No app installation is required for the browser version.
+
+1. Open Table Split on phone A and choose **Try a sample receipt** (or **Enter manually**).
+2. Confirm the receipt, enter a test payer name, and create the room.
+3. On phone B, scan the invitation QR using the phone's Camera app or open the invitation link.
+4. Both phones claim dishes and finish picking. The payer settles, and the guest reports the transfer for the demo.
+
+For an app-like view, use **Add to Home Screen** from a supported mobile browser. The sample receipt makes the full shared-room flow available while the organizer's browser-compatible OCR API is pending.
+
 Built with Next.js (App Router), React, TypeScript and Tailwind CSS.
 
 ```sh
@@ -53,7 +64,7 @@ test builds configured for the same server.
 | `/new/manual` | Enter a bill | Description + total for an equal split |
 | `/new/retry` | Try another photo | Scan failure fallback → retake or manual entry |
 
-Practice room code: `K7M4`. Receipt recognition is not wired up yet; review starts from sample data.
+The native iPhone build uses on-device Apple Vision OCR. The browser supports manual entry and the sample receipt while the official receipt API integration is pending.
 
 ## Split rules
 

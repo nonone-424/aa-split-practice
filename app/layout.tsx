@@ -6,6 +6,9 @@ import { NativeFeedback } from "../components/NativeFeedback";
 export const metadata: Metadata = {
   title: "Table Split",
   description: "Split a receipt with your friends.",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: { capable: true, title: "Table Split", statusBarStyle: "default" },
+  icons: { apple: "/app-icon-192.png" },
 };
 
 export const viewport: Viewport = {
