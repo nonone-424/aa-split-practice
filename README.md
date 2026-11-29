@@ -5,7 +5,7 @@ claim what they ate, and the app works out what everyone owes.
 
 ## Mobile demo
 
-The judge-facing HTTPS deployment is awaiting repository-owner authorization. For the current local-network demo, open the running room server on a phone connected to the same Wi-Fi as the Mac. No app installation is required for the browser version.
+**[Open AA Split on your phone](https://aa-split.netlify.app/)**. The public HTTPS demo uses the shared cloud service, so participants may use different networks. No app installation is required for the browser version.
 
 1. Open Table Split on phone A and choose **Try a sample receipt** (or **Enter manually**).
 2. Confirm the receipt, enter a test payer name, and create the room.
@@ -39,7 +39,7 @@ In Xcode, select the App target → Signing & Capabilities → choose your Apple
 connect and trust your iPhone, select it as the run destination, and press Run. Enable Developer
 Mode on the iPhone if iOS requests it. The device build requires Xcode's signing and provisioning.
 
-For two-phone testing, set `NEXT_PUBLIC_ROOM_ORIGIN` in `.env.local` to the Mac’s
+The public room server is `https://aa-split.netlify.app`. Set `NEXT_PUBLIC_ROOM_ORIGIN` in `.env.local` to this URL before building the iOS app. For local two-phone testing, set it to the Mac’s
 Wi-Fi address (for example `http://192.168.1.20:3828`) before the iOS build.
 Run the room service from the backend branch with the exported web directory
 as documented there. Both phones and the Mac must be on the same reachable LAN.
