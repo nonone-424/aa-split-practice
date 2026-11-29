@@ -23,7 +23,7 @@ function writeRoom(code,room) {
   renameSync(file + ".tmp",file);
 }
 const root = resolve(process.env.TABLESPLIT_WEB_DIR || "../aa-split-practice/out");
-const mime = { ".html":"text/html", ".js":"text/javascript", ".css":"text/css", ".svg":"image/svg+xml", ".png":"image/png", ".txt":"text/plain", ".woff2":"font/woff2" };
+const mime = { ".html":"text/html", ".js":"text/javascript", ".css":"text/css", ".svg":"image/svg+xml", ".png":"image/png", ".txt":"text/plain", ".woff2":"font/woff2", ".webmanifest":"application/manifest+json" };
 
 createServer(async (req, res) => {
   const url = new URL(req.url, "http://localhost");
