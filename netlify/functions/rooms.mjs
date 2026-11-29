@@ -45,7 +45,7 @@ export default async function handler(request) {
           ON CONFLICT (code) DO UPDATE SET state=excluded.state,expires_at=excluded.expires_at`,[code,JSON.stringify(result.room),new Date(result.room.expires)]);
       }
       await client.query("COMMIT");
-      return json(200,result.response);
+      return json(200,!action && url.searchParams.get("revision")===String(result.response.revision) ? {unchanged:true,revision:result.response.revision} : result.response);
     } catch (error) {
       await client.query("ROLLBACK");
       throw error;

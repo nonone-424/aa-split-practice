@@ -58,6 +58,6 @@ createServer(async (req, res) => {
     }
     const result = applyRoomAction(readRoom(code), {code,action,token,invite:req.headers["x-invite"],data});
     if (result.changed) writeRoom(code,result.room);
-    json(200,result.response);
+    json(200,!action && url.searchParams.get("revision")===String(result.response.revision) ? {unchanged:true,revision:result.response.revision} : result.response);
   } catch (e) { json(e.status || (e.code==="ENOENT"?404:500),{error:e.status?e.message:"Unavailable"}); }
 }).listen(Number(process.env.ROOM_PORT || 3828),process.env.ROOM_HOST || "127.0.0.1");
