@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
 import { NativeFeedback } from "../components/NativeFeedback";
+import { Splash } from "../components/Splash";
 
 export const metadata: Metadata = {
   title: "Table Split",
@@ -21,7 +22,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
-      <body><NativeFeedback />{children}</body>
+      <body><Splash /><NativeFeedback />{children}</body>
     </html>
   );
 }
