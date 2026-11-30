@@ -128,27 +128,27 @@ const isSummaryRow = (row: OcrRow) => {
  */
 function amountColumnFor(rows: OcrRow[], roles: Roles, printedTotal: number | null): number | null {
   const columns = numericColumns(rows, isSummaryRow);
-  const bestByTotal = printedTotal !== null && printedTotal > 0
-    ? columns
-        .map(column => ({ column, diff: Math.abs(column.total - printedTotal) }))
-        .filter(entry => entry.diff / printedTotal < 0.05)
-        .sort((a, b) => a.diff - b.diff)[0]?.column ?? null
-    : null;
+  if (columns.length === 0) return null;
 
-  if (roles.amount !== null) {
-    // Guard against a column titled 金额 whose values were misread: if its sum
-    // is nowhere near the printed total but another column matches, trust the
-    // total. This is the case where every price came out as 11111.
-    const headerColumn = columns.find(column => Math.abs(column.x - (roles.amount ?? 0)) <= 0.06);
-    if (headerColumn && printedTotal && bestByTotal && headerColumn !== bestByTotal) {
-      const off = Math.abs(headerColumn.total - printedTotal) / printedTotal;
-      if (off > 0.05) return bestByTotal.x;
+  // The right-most column is the line amount on a printed bill, so that is the
+  // rule. It also ignores the unit price when the two disagree, which is what
+  // happens on a line like 28.00 unit / 29.00 amount.
+  const rightmost = columns[columns.length - 1];
+
+  // Safety net only: if that column is obviously misread (its sum is nowhere
+  // near the printed total) and another column matches the total, use that one.
+  if (printedTotal !== null && printedTotal > 0) {
+    const off = Math.abs(rightmost.total - printedTotal) / printedTotal;
+    if (off > 0.2) {
+      const match = columns
+        .map(column => ({ column, diff: Math.abs(column.total - printedTotal) }))
+        .filter(entry => entry.diff / printedTotal < 0.02)
+        .sort((a, b) => a.diff - b.diff)[0];
+      if (match) return match.column.x;
     }
-    return roles.amount;
   }
 
-  if (bestByTotal) return bestByTotal.x;
-  return columns.length ? columns[columns.length - 1].x : null;
+  return rightmost.x;
 }
 
 type Picked = { cents: number; cell: OcrCell; consumed?: string };
