@@ -133,6 +133,16 @@ await step("01 首页：三个入口都在", async () => {
   expect(text.includes("Enter manually"), "缺少 Enter manually");
 });
 
+await step("01 首页：常见手机尺寸下无需滚动即可访问全部入口", async () => {
+  for (const viewport of [{width:375,height:812},{width:402,height:874},{width:360,height:640}]) {
+    await page.setViewportSize(viewport);
+    const join = await page.getByRole("button", {name:"Join a table",exact:true}).boundingBox();
+    expect(join && join.y + join.height <= viewport.height, `加入入口超出 ${viewport.width}×${viewport.height}`);
+    expect(await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight), "首页出现纵向滚动");
+  }
+  await page.setViewportSize({width:375,height:812});
+});
+
 await step("01 首页：加入账单弹出独立面板", async () => {
   const trigger = page.getByRole("button", { name: "Join a table", exact: true });
   await trigger.click();

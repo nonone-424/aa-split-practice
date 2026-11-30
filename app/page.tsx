@@ -139,18 +139,18 @@ export default function HomePage() {
   }
 
   return (
-    <main className="home">
+    <main className={`home${photo ? " home--photo" : ""}`}>
       <header className="home-header">
         <HomeIcon name="receipt" />
         <span>Table Split</span>
         <Link className="home-history" href="/history">Bill history</Link>
       </header>
 
-      {ongoing.map(b => <Link className="continue-room" key={b.roomCode} href={isRoomOwner(b.roomCode)
+      {!photo && ongoing.length > 0 && <div className="home-ongoing" aria-label="Ongoing bills">{ongoing.map(b => <Link className="continue-room" key={b.roomCode} href={isRoomOwner(b.roomCode)
         ? `/new/table${b.settled ? "/summary" : ""}?room=${b.roomCode}`
         : memberUrl(b.roomCode,b.settled || b.mode === "equal" ? "/share" : "/dishes")}>
         <strong>Continue bill</strong><span>{billTitle(b)} · {b.settled ? "Transfers" : b.mode === "equal" ? "Open table" : "Picking dishes"} ›</span>
-      </Link>)}
+      </Link>)}</div>}
       <section className="intro">
         <h1>Split the<br />bill.</h1>
         <p>Snap a receipt. Pick what you ate.</p>
@@ -181,7 +181,7 @@ export default function HomePage() {
           <HomeIcon name="upload" /> Upload a photo
         </Button>
         <Link href="/new/manual" className="button button--text" onClick={()=>sessionStorage.removeItem("tablesplit.manual-draft")}>Enter manually</Link>
-        {web && <Button variant="text" onClick={openSampleReceipt}>Try a sample receipt</Button>}
+        {web && !photo && <Button variant="text" onClick={openSampleReceipt}>Try a sample receipt</Button>}
         <Button variant="text" aria-haspopup="dialog" onClick={()=>{setJoinError(""); joinPanel.current?.showModal();}}>Join a table</Button>
         {photo && (
           <>
