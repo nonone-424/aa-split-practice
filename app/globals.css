@@ -18,7 +18,20 @@ body {
   color: var(--ink);
   font-family: "SF Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
+  /* Native-app feel: long pressing a label should not raise iOS text selection
+     or the copy/share callout. Fields still behave like fields. */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
+
+input, textarea, select, [contenteditable="true"] {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+
+a, img { -webkit-touch-callout: none; }
 
 html:has(main.home) { overflow:hidden; overscroll-behavior:none; }
 .home {
