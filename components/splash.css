@@ -1,9 +1,13 @@
 /*
- * Splash timing follows the brief, 1.3s total:
- *   0.00–0.36s  cobalt fills the cream launch screen
- *   0.36–0.84s  receipt mark springs in
- *   0.84–1.20s  wordmark and tagline settle
- *   1.20–1.56s  overlay leaves the screen
+ * One-colour splash: the whole screen stays the app's cream from the native
+ * launch screen through to the home page, so there is no colour switch to read
+ * as a flicker. Only the mark and the wordmark move.
+ *
+ *   0.00–0.50s  receipt mark springs in
+ *   0.50–0.85s  AA and the tagline settle
+ *   0.85–1.15s  hold
+ *   1.05–1.30s  only the mark and the wordmark dissolve away; the cream
+ *               background stays, so removing the layer is invisible
  */
 .splash {
   position: fixed;
@@ -15,26 +19,6 @@
   padding-bottom: env(safe-area-inset-bottom, 0px);
   background: var(--paper);
   overflow: hidden;
-  animation: splash-leave 360ms 1200ms cubic-bezier(.55, 0, .2, 1) both;
-  will-change: opacity, transform;
-}
-
-/* An opaque disc grows out from behind the mark.
-   Fading a full screen of blue over cream produced a washed-out grey frame
-   that read as a flicker, so the fill never changes opacity. */
-.splash-fill {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 150vmax;
-  height: 150vmax;
-  margin-left: -75vmax;
-  margin-top: -75vmax;
-  border-radius: 50%;
-  background: var(--blue);
-  transform: scale(0);
-  animation: splash-wipe 460ms 0ms cubic-bezier(.25, .7, .2, 1) both;
-  will-change: transform;
 }
 
 .splash-mark {
@@ -43,74 +27,56 @@
   place-items: center;
   width: 64px;
   height: 64px;
-  animation: splash-mark-scale 480ms 360ms cubic-bezier(.2, 1.45, .4, 1) both;
-  will-change: transform;
+  animation:
+    splash-mark-in 500ms 0ms cubic-bezier(.2, 1.35, .35, 1) both,
+    splash-dissolve 250ms 1050ms ease-in both;
+  will-change: transform, opacity;
 }
 
 .splash-mark svg {
-  grid-area: 1 / 1;
   display: block;
   width: 64px;
   height: 64px;
 }
 
-/* Swap the mark to cream while the blue is still filling, otherwise the
-   blue ticket sits invisibly on the blue background for a moment. */
-.splash-mark-blue { animation: splash-crossfade-out 90ms 40ms ease-out both; }
-.splash-mark-cream { animation: splash-crossfade-in 130ms 70ms ease-out both; }
-
 .splash-copy {
   position: absolute;
-  top: calc(50% + 64px);
+  top: calc(50% + 60px);
   left: 0;
   right: 0;
   display: grid;
   justify-items: center;
   gap: 6px;
   text-align: center;
+  animation: splash-dissolve 250ms 1000ms ease-in both;
 }
 
 .splash-word {
-  color: var(--paper);
+  color: var(--blue);
   font-size: 30px;
   line-height: 38px;
   font-weight: 700;
   letter-spacing: -0.01em;
   opacity: 0;
   transform: translateY(10px);
-  animation: splash-copy-in 360ms 840ms cubic-bezier(.2, .8, .3, 1) both;
+  animation: splash-copy-in 340ms 500ms cubic-bezier(.2, .8, .3, 1) both;
 }
 
 .splash-tag {
-  color: rgba(255, 252, 245, .78);
+  color: #6b7288;
   font-size: 15px;
   line-height: 22px;
   font-weight: 500;
   opacity: 0;
   transform: translateY(8px);
-  animation: splash-copy-in 320ms 980ms cubic-bezier(.2, .8, .3, 1) both;
+  animation: splash-copy-in 300ms 650ms cubic-bezier(.2, .8, .3, 1) both;
 }
 
-@keyframes splash-wipe {
-  from { transform: scale(0); }
-  to { transform: scale(1); }
-}
-
-@keyframes splash-mark-scale {
-  from { transform: scale(1); }
-  55% { transform: scale(1.34); }
-  78% { transform: scale(1.28); }
-  to { transform: scale(1.3); }
-}
-
-@keyframes splash-crossfade-out {
-  from { opacity: 1; }
-  to { opacity: 0; }
-}
-
-@keyframes splash-crossfade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
+@keyframes splash-mark-in {
+  from { opacity: 0; transform: scale(.84); }
+  55% { opacity: 1; transform: scale(1.06); }
+  78% { transform: scale(.98); }
+  to { opacity: 1; transform: scale(1); }
 }
 
 @keyframes splash-copy-in {
@@ -118,23 +84,12 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
-/* Slide the panel away instead of fading it: fading two screens together
-   leaves the home text ghosting through the blue. */
-@keyframes splash-fade {
+@keyframes splash-dissolve {
   from { opacity: 1; }
   to { opacity: 0; }
 }
 
-@keyframes splash-leave {
-  from { transform: translateY(0); }
-  to { transform: translateY(-100%); }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .splash { animation: splash-fade 160ms 240ms ease-out both; }
-  .splash-fill { animation: splash-wipe 160ms ease-out both; }
-  .splash-mark { animation: none; }
-  .splash-mark-blue { animation: splash-crossfade-out 70ms 30ms ease-out both; }
-  .splash-mark-cream { animation: splash-crossfade-in 90ms 50ms ease-out both; }
-  .splash-word, .splash-tag { animation: splash-copy-in 140ms 160ms ease-out both; }
+  .splash-mark { animation: splash-dissolve 160ms 260ms ease-out both; }
+  .splash-word, .splash-tag { animation: splash-copy-in 140ms 120ms ease-out both; }
 }

@@ -4,11 +4,12 @@ import { useEffect, useState } from "react";
 import "./splash.css";
 
 /** Total time the overlay owns the screen, including the exit fade. */
-export const SPLASH_MS = 1560;
+export const SPLASH_MS = 1320;
 
 /**
- * Cold-start animation: cream launch screen -> cobalt fill -> the receipt mark
- * springs in -> wordmark -> hand over to the app.
+ * Cold-start animation that never changes colour: the cream launch screen, the
+ * cream splash and the cream home page are the same surface, only the mark and
+ * the wordmark move.
  *
  * It is mounted once in the root layout, so in-app navigation never replays it,
  * and iOS keeps the page alive when the app is backgrounded, so returning from
@@ -31,15 +32,10 @@ export function Splash() {
 
   return (
     <div className="splash" aria-hidden="true">
-      <span className="splash-fill" />
       <span className="splash-mark">
-        <svg className="splash-mark-blue" viewBox="0 0 64 64" width="64" height="64">
+        <svg viewBox="0 0 64 64" width="64" height="64">
           <path d="M20 12h24v40l-4-3-4 3-4-3-4 3-4-3-4 3V12Z" fill="var(--blue)" />
           <path d="M26 22h12M26 30h12M26 38h7" stroke="var(--paper)" strokeWidth="3" strokeLinecap="round" />
-        </svg>
-        <svg className="splash-mark-cream" viewBox="0 0 64 64" width="64" height="64">
-          <path d="M20 12h24v40l-4-3-4 3-4-3-4 3-4-3-4 3V12Z" fill="var(--paper)" />
-          <path d="M26 22h12M26 30h12M26 38h7" stroke="var(--blue)" strokeWidth="3" strokeLinecap="round" />
         </svg>
       </span>
       <span className="splash-copy">
