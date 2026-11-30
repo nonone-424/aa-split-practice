@@ -4,11 +4,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { BillHeader } from "../../../../components/BillHeader";
 import { Button } from "../../../../components/Button";
+import { SavedBillSheet } from "../../../../components/SavedBillDetails";
 import { payerMemberId, computeSplit, shareFor } from "../../../../lib/bill";
 import type { Bill } from "../../../../lib/bill";
-import { money, rm } from "../../../../lib/money";
+import { rm } from "../../../../lib/money";
 import { getCurrentMemberId, memberUrl, loadBill, markPaid, saveBill } from "../../../../lib/practice-room";
-import { copyText } from "../../../../lib/clipboard";
 import { useResume } from "../../../../lib/use-resume";
 import { shared, roomRequest } from "../../../../lib/shared-room";
 import "./paid.css";
@@ -19,8 +19,8 @@ export default function PaidPage() {
   const code = useSearchParams().get("room") || "K7M4";
   const [bill, setBill] = useState<Bill | null>(null);
   const [memberId, setMemberId] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
   const [ready, setReady] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   const refresh = useCallback(() => {
     const loaded = loadBill(code);
@@ -38,33 +38,20 @@ export default function PaidPage() {
   const share = bill && split && memberId ? shareFor(split, memberId) : null;
   const me = bill && memberId ? bill.members.find(member => member.id === memberId) ?? null : null;
 
-  async function shareSummary() {
-    if (!bill || !share || !me) return;
-    const text = `${me.name} → ${bill.payer.name}: ${rm(share.totalCents)} marked as paid. Room ${bill.roomCode}.`;
-    try {
-      if (navigator.share) await navigator.share({ text });
-      else {
-        setCopied(await copyText(text));
-        window.setTimeout(() => setCopied(false), 2000);
-      }
-    } catch {
-      setCopied(false);
-    }
-  }
-
   async function undo() {
-    if (!bill || !memberId) return;
+    if (!bill || !memberId || busy || !window.confirm("Remove your reported transfer? Only do this if you have not transferred the money.")) return;
     const latest = loadBill(code);
     if (!latest) return;
+    setBusy(true);
     if (shared(code)) {
-      try { await roomRequest(code,"paid",{paid:false}); router.push(memberUrl(code,"/pay")); }
-      catch { window.alert("Payment status could not be saved."); }
+      try { await roomRequest(code,"paid",{paid:false}); router.replace(memberUrl(code,"/pay")); }
+      catch { setBusy(false); window.alert("Payment status could not be saved."); }
       return;
     }
     const next = markPaid(latest, memberId, false);
     saveBill(next);
     setBill(next);
-    router.push(memberUrl(code, "/pay"));
+    router.replace(memberUrl(code, "/pay"));
   }
 
   if (!ready) return <main className="paid-screen" />;
@@ -82,8 +69,8 @@ export default function PaidPage() {
   return (
     <main className="paid-screen">
       <BillHeader
-        backHref={memberUrl(code, "/share")}
-        backLabel="Back to your share"
+        backHref="/"
+        backLabel="Back to home"
         navigationTitle={`Room ${bill.roomCode}`}
         title="Transfer reported"
         description=""
@@ -98,14 +85,12 @@ export default function PaidPage() {
         <p className="paid-amount">{rm(share.totalCents)}</p>
       </section>
 
-      <p className="paid-note">{me.needsReview ? `${payerName} flagged this transfer for review. Check your transfer receipt and contact them.` : `Your transfer update has been shared with ${payerName}. You can return home.`}</p>
+      <p className="paid-note">Your transfer update has been shared with {payerName}. You can return home.</p>
 
       <div className="paid-footer">
         <Button onClick={() => router.replace("/")}>Done · Back to home</Button>
-        <Button variant="secondary" onClick={() => router.push(`/history/record?room=${bill.roomCode}`)}>View saved bill</Button>
-        <Button variant="text" onClick={() => router.push(memberUrl(code, "/share"))}>View my breakdown</Button>
-        <Button variant="secondary" onClick={shareSummary}>{copied ? "Summary copied" : "Share summary"}</Button>
-        <button type="button" className="paid-undo" onClick={undo}>Not paid yet? Go back</button>
+        <SavedBillSheet bill={bill} memberId={me.id}/>
+        <button type="button" className="paid-undo" disabled={busy} onClick={undo}>Not paid yet? Undo</button>
       </div>
     </main>
   );

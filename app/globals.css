@@ -61,6 +61,19 @@ html:has(.join-panel[open]) { overflow: hidden; }
 .join-panel-field { display:grid; gap:8px; font-size:16px; font-weight:600; }
 .join-link-input { font-size:16px; font-weight:400; }
 .join-panel-close:focus-visible, .join-link-input:focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
+html:has(.saved-bill-sheet[open]) { overflow:hidden; }
+.saved-bill-sheet { position:fixed; inset:auto 0 0; margin:0 auto; width:100%; max-width:375px; max-height:calc(100dvh - var(--app-top-inset)); border:0; padding:0; border-radius:24px 24px 0 0; background:var(--paper); color:var(--ink); overflow:hidden; }
+.native-app .saved-bill-sheet { max-width:100%; }
+.saved-bill-sheet::backdrop { background:rgba(17,26,60,.48); }
+.saved-bill-sheet[open] { animation:join-panel-enter 180ms ease-out; }
+@media (prefers-reduced-motion:reduce) { .saved-bill-sheet[open] { animation:none; } }
+.saved-bill-sheet-layout { display:flex; flex-direction:column; max-height:calc(100dvh - var(--app-top-inset)); }
+.saved-bill-sheet-header { display:flex; align-items:center; gap:12px; padding:16px 24px 12px; border-bottom:1px solid #d9dce4; flex:none; }
+.saved-bill-sheet-header h2 { margin:0; font-size:24px; font-weight:700; color:var(--blue); }
+.saved-bill-sheet-header p { margin:2px 0 0; font-size:13px; color:#4a526d; overflow-wrap:anywhere; }
+.saved-bill-sheet-body { min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:0 24px calc(env(safe-area-inset-bottom, 0px) + 24px); }
+.saved-bill-sheet-body .summary-total { margin-top:16px; }
+.saved-bill-share { margin-top:24px; }
 .receipt-original { margin:12px 0; color:var(--blue); }
 .receipt-original img { width:100%; margin-top:10px; border-radius:10px; }
 .receipt-scroll { overflow:auto; }

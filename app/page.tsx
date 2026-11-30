@@ -24,8 +24,8 @@ export default function HomePage() {
     const refresh = () => setOngoing(listSavedBills().filter(b => {
       if (!b.payer.name) return false;
       const me = b.members.find(m=>m.id===getCurrentMemberId(b.roomCode));
-      if (isRoomOwner(b.roomCode)) return !b.settled || !paymentComplete(b) || b.members.some(m=>m.needsReview);
-      return me && (!b.settled || me.needsReview || (!me.paid && (computeSplit(b).shares.find(s=>s.memberId===me.id)?.totalCents ?? 0)>0));
+      if (isRoomOwner(b.roomCode)) return !b.settled || !paymentComplete(b);
+      return me && (!b.settled || (!me.paid && (computeSplit(b).shares.find(s=>s.memberId===me.id)?.totalCents ?? 0)>0));
     }));
     refresh();
     let syncing = false;

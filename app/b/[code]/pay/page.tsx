@@ -74,7 +74,7 @@ export default function PayPage() {
   }
 
   if (!bill.settled || memberId === payerMemberId(bill)) return <main className="pay-screen"><BillHeader backHref={memberUrl(code, "/share")} backLabel="Back to your share" title="No transfer due" description="See your share for the current status." /></main>;
-  if (share.totalCents<=0 || bill.members.find(m=>m.id===memberId)?.paid) return <main className="pay-screen"><BillHeader backHref={memberUrl(code,"/share")} backLabel="Back to your share" title={share.totalCents<=0?"No payment required":"Transfer already reported"} description="See your saved share." /><Button onClick={()=>router.replace(memberUrl(code,"/share"))}>View my share</Button></main>;
+  if (share.totalCents<=0 || bill.members.find(m=>m.id===memberId)?.paid) return <main className="pay-screen"><BillHeader backHref="/" backLabel="Back to home" title={share.totalCents<=0?"No payment required":"Transfer already reported"} description="See your saved bill." /><Button onClick={()=>router.replace(memberUrl(code,share.totalCents<=0?"/share":"/paid"))}>View payment details</Button></main>;
 
   const payerName = bill.payer.name || "the payer";
   const amount = rm(share.totalCents);

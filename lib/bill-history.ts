@@ -18,7 +18,7 @@ export const listSettledBills = () => listSavedBills().filter(bill => bill.settl
 export function paymentComplete(bill: Bill) {
   const payer = payerMemberId(bill);
   const shares = computeSplit(bill).shares;
-  return bill.members.every(member => member.id === payer || (shares.find(s=>s.memberId===member.id)?.totalCents ?? 0) <= 0 || (member.paid && !member.needsReview));
+  return bill.members.every(member => member.id === payer || (shares.find(s=>s.memberId===member.id)?.totalCents ?? 0) <= 0 || member.paid);
 }
 
 export function billTitle(bill: Bill) {

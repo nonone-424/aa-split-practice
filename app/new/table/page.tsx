@@ -86,8 +86,8 @@ export default function TablePage() {
   return (
     <main className="table-screen">
       <BillHeader
-        backHref={`/new/invite?room=${bill.roomCode}`}
-        backLabel="Back to the invitation"
+        backHref={bill.settled ? owner ? `/new/table/summary?room=${bill.roomCode}` : "/" : `/new/invite?room=${bill.roomCode}`}
+        backLabel={bill.settled ? owner ? "Back to bill summary" : "Back to home" : "Back to the invitation"}
         navigationTitle={`Room ${bill.roomCode}`}
         title={equal ? bill.title : `${payerName}’s table`}
         description={
@@ -164,7 +164,6 @@ export default function TablePage() {
         {bill.settled ? (
           <>
             <p className="table-settled" role="status">Table settled.</p>
-            <Button variant="secondary" onClick={() => router.push(`/new/table/summary?room=${bill.roomCode}`)}>View bill summary</Button>
           </>
         ) : !owner ? (
           <p className="table-hint">Only {payerName} can settle. You can close this screen and wait for the update.</p>

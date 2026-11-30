@@ -441,6 +441,7 @@ await step("09 付款：确认已付后进入 PAID 页", async () => {
 });
 
 await step("12 已付：可以撤销回付款页", async () => {
+  page.once("dialog", dialog => dialog.accept());
   await page.getByRole("button", { name: /Not paid yet/ }).click();
   await page.waitForTimeout(700);
   expect(page.url().includes(`/b/${ROOM}/pay`), "撤销没有回到付款页");
@@ -456,6 +457,23 @@ await step("08H 汇总：显示成员已付状态", async () => {
   });
   await page.goto(`${BASE}/new/table/summary`, { waitUntil: "networkidle" });
   expect((await body()).includes("Transfer reported"), "汇总里没有已付标记");
+});
+
+await step("08H 汇总：账单弹层和房间返回不产生循环", async () => {
+  expect(await page.getByRole("button",{name:/Flag for review|Resolve review/}).count()===0,"不应显示审核按钮");
+  await page.getByRole("button",{name:"View saved bill"}).click();
+  const panel=page.getByRole("dialog",{name:"Saved bill"});
+  await panel.waitFor();
+  expect(await panel.getByText("Everyone’s share").isVisible(),"缺少账单明细");
+  expect(await panel.getByRole("button",{name:/Manage transfers|Back to home/}).count()===0,"账单弹层内存在重复入口");
+  await panel.getByRole("button",{name:"Close saved bill"}).click();
+  await panel.waitFor({state:"hidden"});
+  expect(page.url().includes("/new/table/summary"),"关闭后未保留汇总页");
+  await page.getByRole("button",{name:"View room"}).click();
+  await page.getByRole("link",{name:"Back to bill summary"}).waitFor();
+  expect(await page.getByRole("button",{name:"View bill summary"}).count()===0,"房间页有重复按钮");
+  await page.getByRole("link",{name:"Back to bill summary"}).click();
+  await page.getByRole("heading",{name:"Bill summary"}).waitFor();
 });
 
 /* ---------- 11 manual equal split ---------- */

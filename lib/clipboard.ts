@@ -14,11 +14,12 @@ export async function copyText(value: string): Promise<boolean> {
     field.setAttribute("readonly", "");
     field.style.position = "fixed";
     field.style.opacity = "0";
-    document.body.appendChild(field);
+    const container = document.querySelector("dialog[open]") ?? document.body;
+    container.appendChild(field);
     field.select();
     field.setSelectionRange(0, value.length);
     const copied = document.execCommand("copy");
-    document.body.removeChild(field);
+    field.remove();
     return copied;
   } catch {
     return false;
