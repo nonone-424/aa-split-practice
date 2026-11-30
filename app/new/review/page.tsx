@@ -9,9 +9,10 @@ import { BillHeader } from "../../../components/BillHeader";
 import type { BillItem } from "../../../lib/bill";
 import { money, parseAmount } from "../../../lib/money";
 import { canReadReceipts, readReceiptLines } from "../../../lib/receipt-ocr";
+import { scanReceiptOnServer } from "../../../lib/ilmu-scan";
 import { parseReceipt, rowsFromLines } from "../../../lib/receipt-parse";
 import { takePendingReceipt } from "../../../lib/pending-photo";
-import { applyReviewItems, SAMPLE_RECEIPT } from "../../../lib/practice-room";
+import { applyReviewItems, activeRoomCode, SAMPLE_RECEIPT } from "../../../lib/practice-room";
 import "./review.css";
 
 type ReceiptItem = BillItem;
@@ -26,6 +27,7 @@ export default function ReviewReceipt() {
   const [amounts, setAmounts] = useState<Amounts>(emptyAmounts);
   const [adjustment, setAdjustment] = useState<Adjustment>("");
   const [sample, setSample] = useState(false);
+  const [scanSource, setScanSource] = useState<"ai" | "device" | "sample">("sample");
   const [ready, setReady] = useState(false);
   const photo = useRef<ReturnType<typeof takePendingReceipt>>(null);
   const [reading, setReading] = useState(false);
@@ -75,28 +77,50 @@ export default function ReviewReceipt() {
     setItems([]);
     setAmounts(emptyAmounts);
     setSample(false);
-    if (!canReadReceipts()) {
-      setScanError("Photo recognition is available in the iPhone app. Add the receipt items manually below.");
-      setReady(true);
-      return;
-    }
     let active = true;
     setReading(true);
-    readReceiptLines(pending.dataUrl).then(lines => {
+    (async () => {
+      // The ILMU vision model runs behind our own server, so the API key stays
+      // off the phone. Fall back to on-device Vision if the service is down.
+      const remote = await scanReceiptOnServer(activeRoomCode(), pending.dataUrl);
       if (!active) return;
-      const rows = rowsFromLines(lines);
-      const parsed = parseReceipt(rows);
-      setSawLines(rows.slice(0, 12).map(row => row.cells.map(cell => cell.text).join(" ")));
-      setPrinted(parsed.totalCents);
-      setItems(parsed.items);
-      setAmounts({ service: money(parsed.serviceCents), tax: money(parsed.sstCents),
-        receipt: parsed.totalCents === null ? "" : money(parsed.totalCents) });
-      if (!parsed.items.length) setScanError("No priced items found. Add the items below or retake the photo.");
-    }).catch(() => {
-      if (active) setScanError("The photo could not be read. Add the items below or retake the photo.");
-    }).finally(() => {
-      if (active) { setReading(false); setReady(true); }
-    });
+      if (remote) {
+        setItems(remote.items.map((item, index) => ({ id: `scan-${index + 1}`, name: item.name, cents: item.cents })));
+        setAmounts({
+          service: money(remote.serviceCents),
+          tax: money(remote.sstCents),
+          receipt: remote.totalCents === null ? "" : money(remote.totalCents),
+        });
+        setPrinted(remote.totalCents);
+        setScanSource("ai");
+        setReading(false);
+        setReady(true);
+        return;
+      }
+      if (!canReadReceipts()) {
+        setScanError("Could not read that photo. Add the items below, or retake it.");
+        setReading(false);
+        setReady(true);
+        return;
+      }
+      try {
+        const lines = await readReceiptLines(pending.dataUrl);
+        if (!active) return;
+        const rows = rowsFromLines(lines);
+        const parsed = parseReceipt(rows);
+        setSawLines(rows.slice(0, 12).map(row => row.cells.map(cell => cell.text).join(" ")));
+        setPrinted(parsed.totalCents);
+        setItems(parsed.items);
+        setAmounts({ service: money(parsed.serviceCents), tax: money(parsed.sstCents),
+          receipt: parsed.totalCents === null ? "" : money(parsed.totalCents) });
+        setScanSource("device");
+        if (!parsed.items.length) setScanError("No priced items found. Add the items below or retake the photo.");
+      } catch {
+        if (active) setScanError("The photo could not be read. Add the items below or retake the photo.");
+      } finally {
+        if (active) { setReading(false); setReady(true); }
+      }
+    })();
     return () => { active = false; };
   }, []);
 
@@ -141,11 +165,13 @@ export default function ReviewReceipt() {
       <BillHeader backHref="/" backLabel="Back to home" title="Review receipt" description="Check the items before you split." />
 
       {reading ? (
-        <p className="review-sample">Reading your photo — this happens on the phone, no upload.</p>
-      ) : !sample ? (
-        <p className="review-sample review-sample--scan">Check each line against your receipt.</p>
+        <p className="review-sample">Reading your photo…</p>
+      ) : scanSource === "ai" ? (
+        <p className="review-sample review-sample--scan">Read by ILMU AI. Check each line against your receipt.</p>
+      ) : scanSource === "device" ? (
+        <p className="review-sample review-sample--scan">Read on this phone. Check each line against your receipt.</p>
       ) : (
-        <p className="review-sample">Sample receipt — take a photo in the iPhone app to read a real one.</p>
+        <p className="review-sample">Sample receipt — take a photo to read a real one.</p>
       )}
 
       {scanError && (
