@@ -19,12 +19,22 @@
   will-change: opacity, transform;
 }
 
+/* An opaque disc grows out from behind the mark.
+   Fading a full screen of blue over cream produced a washed-out grey frame
+   that read as a flicker, so the fill never changes opacity. */
 .splash-fill {
   position: absolute;
-  inset: 0;
+  left: 50%;
+  top: 50%;
+  width: 150vmax;
+  height: 150vmax;
+  margin-left: -75vmax;
+  margin-top: -75vmax;
+  border-radius: 50%;
   background: var(--blue);
-  opacity: 0;
-  animation: splash-fill 360ms 0ms cubic-bezier(.3, 0, .2, 1) both;
+  transform: scale(0);
+  animation: splash-wipe 460ms 0ms cubic-bezier(.25, .7, .2, 1) both;
+  will-change: transform;
 }
 
 .splash-mark {
@@ -46,8 +56,8 @@
 
 /* Swap the mark to cream while the blue is still filling, otherwise the
    blue ticket sits invisibly on the blue background for a moment. */
-.splash-mark-blue { animation: splash-crossfade-out 140ms 70ms ease-out both; }
-.splash-mark-cream { animation: splash-crossfade-in 210ms 105ms ease-out both; }
+.splash-mark-blue { animation: splash-crossfade-out 90ms 40ms ease-out both; }
+.splash-mark-cream { animation: splash-crossfade-in 130ms 70ms ease-out both; }
 
 .splash-copy {
   position: absolute;
@@ -81,9 +91,9 @@
   animation: splash-copy-in 320ms 980ms cubic-bezier(.2, .8, .3, 1) both;
 }
 
-@keyframes splash-fill {
-  from { opacity: 0; transform: scale(1.08); }
-  to { opacity: 1; transform: scale(1); }
+@keyframes splash-wipe {
+  from { transform: scale(0); }
+  to { transform: scale(1); }
 }
 
 @keyframes splash-mark-scale {
@@ -122,9 +132,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .splash { animation: splash-fade 160ms 240ms ease-out both; }
-  .splash-fill { animation: splash-fill 120ms ease-out both; }
+  .splash-fill { animation: splash-wipe 160ms ease-out both; }
   .splash-mark { animation: none; }
-  .splash-mark-blue { animation: splash-crossfade-out 90ms 40ms ease-out both; }
-  .splash-mark-cream { animation: splash-crossfade-in 110ms 60ms ease-out both; }
+  .splash-mark-blue { animation: splash-crossfade-out 70ms 30ms ease-out both; }
+  .splash-mark-cream { animation: splash-crossfade-in 90ms 50ms ease-out both; }
   .splash-word, .splash-tag { animation: splash-copy-in 140ms 160ms ease-out both; }
 }
