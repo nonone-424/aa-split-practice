@@ -149,7 +149,6 @@ export default function HomePage() {
       </Link>)}</div>}
       <section className="intro">
         <h1>Split the<br />bill.</h1>
-        <p>Snap a receipt. Pick what you ate.</p>
       </section>
 
       <div className="home-visual">
