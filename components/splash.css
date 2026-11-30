@@ -1,9 +1,9 @@
 /*
  * Splash timing follows the brief, 1.3s total:
- *   0.00–0.30s  cobalt fills the cream launch screen
- *   0.30–0.70s  receipt mark springs in
- *   0.70–1.00s  wordmark and tagline settle
- *   1.00–1.30s  overlay leaves the screen
+ *   0.00–0.36s  cobalt fills the cream launch screen
+ *   0.36–0.84s  receipt mark springs in
+ *   0.84–1.20s  wordmark and tagline settle
+ *   1.20–1.56s  overlay leaves the screen
  */
 .splash {
   position: fixed;
@@ -15,7 +15,7 @@
   padding-bottom: env(safe-area-inset-bottom, 0px);
   background: var(--paper);
   overflow: hidden;
-  animation: splash-leave 300ms 1000ms cubic-bezier(.55, 0, .2, 1) both;
+  animation: splash-leave 360ms 1200ms cubic-bezier(.55, 0, .2, 1) both;
   will-change: opacity, transform;
 }
 
@@ -24,7 +24,7 @@
   inset: 0;
   background: var(--blue);
   opacity: 0;
-  animation: splash-fill 300ms 0ms cubic-bezier(.3, 0, .2, 1) both;
+  animation: splash-fill 360ms 0ms cubic-bezier(.3, 0, .2, 1) both;
 }
 
 .splash-mark {
@@ -33,7 +33,7 @@
   place-items: center;
   width: 64px;
   height: 64px;
-  animation: splash-mark-scale 400ms 300ms cubic-bezier(.2, 1.45, .4, 1) both;
+  animation: splash-mark-scale 480ms 360ms cubic-bezier(.2, 1.45, .4, 1) both;
   will-change: transform;
 }
 
@@ -46,8 +46,8 @@
 
 /* Swap the mark to cream while the blue is still filling, otherwise the
    blue ticket sits invisibly on the blue background for a moment. */
-.splash-mark-blue { animation: splash-crossfade-out 120ms 60ms ease-out both; }
-.splash-mark-cream { animation: splash-crossfade-in 180ms 90ms ease-out both; }
+.splash-mark-blue { animation: splash-crossfade-out 140ms 70ms ease-out both; }
+.splash-mark-cream { animation: splash-crossfade-in 210ms 105ms ease-out both; }
 
 .splash-copy {
   position: absolute;
@@ -68,7 +68,7 @@
   letter-spacing: -0.01em;
   opacity: 0;
   transform: translateY(10px);
-  animation: splash-copy-in 300ms 700ms cubic-bezier(.2, .8, .3, 1) both;
+  animation: splash-copy-in 360ms 840ms cubic-bezier(.2, .8, .3, 1) both;
 }
 
 .splash-tag {
@@ -78,7 +78,7 @@
   font-weight: 500;
   opacity: 0;
   transform: translateY(8px);
-  animation: splash-copy-in 260ms 820ms cubic-bezier(.2, .8, .3, 1) both;
+  animation: splash-copy-in 320ms 980ms cubic-bezier(.2, .8, .3, 1) both;
 }
 
 @keyframes splash-fill {

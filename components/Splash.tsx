@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import "./splash.css";
 
 /** Total time the overlay owns the screen, including the exit fade. */
-export const SPLASH_MS = 1300;
+export const SPLASH_MS = 1560;
 
 /**
  * Cold-start animation: cream launch screen -> cobalt fill -> the receipt mark
