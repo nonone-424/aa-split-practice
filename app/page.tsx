@@ -69,7 +69,7 @@ export default function HomePage() {
       if (!/^[A-F0-9]{8}$/.test(code) || !/^[a-f0-9]{48}$/.test(key) || url.origin !== roomOrigin(code)) throw new Error();
       joinPanel.current?.close();
       router.push(memberUrl(code)+"#invite="+key);
-    } catch { setJoinError("Paste a valid AA invitation from your room server."); }
+    } catch { setJoinError("Paste a valid Table Split invitation from your room server."); }
   }
   async function scanInvite() {
     setJoinError("");
@@ -140,7 +140,7 @@ export default function HomePage() {
     <main className={`home${photo ? " home--photo" : ""}`}>
       <header className="home-header">
         <HomeIcon name="receipt" />
-        <span>AA</span>
+        <span>Table Split</span>
         <Link className="home-history" href="/history">Bill history</Link>
       </header>
 

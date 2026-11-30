@@ -64,7 +64,7 @@ export default function InvitePage() {
 
   function shareRoomLink() {
     if (!roomLink) return;
-    const message = `Join my AA room: ${roomLink}`;
+    const message = `Join my Table Split room: ${roomLink}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer");
   }
 
