@@ -48,7 +48,7 @@ export default function ReviewReceipt() {
   const receipt = amounts.receipt ? parseAmount(amounts.receipt) : listed;
   const difference = (receipt ?? listed) - listed;
   const valid = ready && !reading && items.length > 0 && service !== null && tax !== null &&
-    receipt !== null && receipt > 0 && itemsTotal > 0 && (!difference || Boolean(adjustment));
+    receipt !== null && receipt > 0 && itemsTotal > 0;
 
   useEffect(() => {
     photo.current ??= takePendingReceipt();
@@ -130,7 +130,9 @@ export default function ReviewReceipt() {
 
   function continueReview() {
     if (!valid || receipt === null || service === null || tax === null) return;
-    applyReviewItems(items, { serviceCents: service, sstCents: tax, receiptTotalCents: receipt }, difference && adjustment ? adjustment : undefined);
+    // Keep the confirmed total authoritative without showing any difference UI:
+    // a mismatch is folded into everyone's share in proportion to what they ate.
+    applyReviewItems(items, { serviceCents: service, sstCents: tax, receiptTotalCents: receipt }, "proportional");
     router.push("/new/payer");
   }
 
@@ -176,23 +178,12 @@ export default function ReviewReceipt() {
       </section>
 
       <div className="review-charges">
-        {([["service", "Service charge"], ["tax", "SST"], ["receipt", "Receipt / confirmed paid total"]] as const).map(([key, label]) => (
-          <label key={key}>{label}<input inputMode="decimal" placeholder={key === "receipt" ? "Optional" : "0.00"}
+        {([["service", "Service charge"], ["tax", "SST"], ["receipt", "Total price"]] as const).map(([key, label]) => (
+          <label key={key}>{label}<input inputMode="decimal" placeholder="0.00"
             value={amounts[key]} onChange={e => { setAmounts({ ...amounts, [key]: e.target.value }); setAdjustment(""); }} /></label>
         ))}
       </div>
-      {printed !== null && printed !== receipt && <p>Printed receipt total: {money(printed)}</p>}
-      <div className="review-total"><span>Item and fee total</span><strong>{money(listed)}</strong></div>
-      {difference !== 0 && <fieldset className="review-adjustment">
-        <legend>Receipt difference: {money(difference)}</legend>
-        <p>Check the highlighted lines and the amount paid. If the paid total is correct, choose how to share the difference.</p>
-        {(["proportional", ...(difference > 0 ? ["equal"] as const : [])] as const).map(mode =>
-          <label key={mode}><input type="radio" checked={adjustment === mode} onChange={() => setAdjustment(mode)} /> {mode === "equal" ? "Split equally among participants" : "In proportion to each person’s share"}</label>)}
-      </fieldset>}
       <div className="review-footer">
-        <p className="review-fallback">
-          Wrong photo? <Link href="/new/retry">Take another photo</Link> or <Link href="/new/manual">enter the bill manually</Link>.
-        </p>
         <Button onClick={continueReview} disabled={!valid}>Continue</Button>
 
       </div>
