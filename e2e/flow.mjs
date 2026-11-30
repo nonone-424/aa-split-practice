@@ -133,6 +133,25 @@ await step("01 首页：三个入口都在", async () => {
   expect(text.includes("Enter manually"), "缺少 Enter manually");
 });
 
+await step("01 首页：加入账单弹出独立面板", async () => {
+  const trigger = page.getByRole("button", { name: "Join a table", exact: true });
+  await trigger.click();
+  const panel = page.getByRole("dialog", { name: "Join a table" });
+  await panel.waitFor({ state: "visible" });
+  const input = panel.getByLabel("Invitation link");
+  const submit = panel.getByRole("button", { name: "Join table", exact: true });
+  expect(await submit.isDisabled(), "空链接不应允许加入");
+  const bounds = await submit.boundingBox();
+  expect(bounds && bounds.y >= 0 && bounds.y + bounds.height <= 812, "加入按钮超出手机屏幕");
+  await input.fill("not-an-invitation");
+  await submit.click();
+  await panel.getByRole("alert").waitFor({ state: "visible" });
+  await shot("01-join-panel");
+  await panel.getByRole("button", { name: "Close join table" }).click();
+  await panel.waitFor({ state: "hidden" });
+  expect(await trigger.evaluate(el => document.activeElement === el), "关闭面板后未恢复入口焦点");
+});
+
 await step("01 首页：选图后出现读取入口", async () => {
   await page.locator('input[type="file"]').first().setInputFiles(receiptPath);
   await page.waitForTimeout(500);

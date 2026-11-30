@@ -49,7 +49,8 @@ export default function HomePage() {
   const [previewFailed, setPreviewFailed] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
-  const [joinOpen,setJoinOpen] = useState(false);
+  const joinPanel = useRef<HTMLDialogElement>(null);
+  const [joinError,setJoinError] = useState("");
   const [invite,setInvite] = useState("");
   const [web,setWeb] = useState(false);
   useEffect(()=>setWeb(!isNativeApp()),[]);
@@ -68,11 +69,13 @@ export default function HomePage() {
       const code = url.searchParams.get("room") || "";
       const key = new URLSearchParams(url.hash.slice(1)).get("invite") || "";
       if (!/^[A-F0-9]{8}$/.test(code) || !/^[a-f0-9]{48}$/.test(key) || url.origin !== roomOrigin(code)) throw new Error();
+      joinPanel.current?.close();
       router.push(memberUrl(code)+"#invite="+key);
-    } catch { setError("Paste a valid Table Split invitation from your room server."); }
+    } catch { setJoinError("Paste a valid Table Split invitation from your room server."); }
   }
   async function scanInvite() {
-    try { const file=await nativePhoto("camera"); if(!file)return; const result=await readNativeQr(await fileToDataUrl(file)); join(result.value); } catch {setError("Could not read the invitation QR. Try again or paste the link.");}
+    setJoinError("");
+    try { const file=await nativePhoto("camera"); if(!file)return; const result=await readNativeQr(await fileToDataUrl(file)); join(result.value); } catch {setJoinError("Could not read the invitation QR. Try again or paste the link.");}
   }
 
   useEffect(() => {
@@ -179,8 +182,7 @@ export default function HomePage() {
         </Button>
         <Link href="/new/manual" className="button button--text" onClick={()=>sessionStorage.removeItem("tablesplit.manual-draft")}>Enter manually</Link>
         {web && <Button variant="text" onClick={openSampleReceipt}>Try a sample receipt</Button>}
-        <Button variant="text" onClick={()=>{setJoinOpen(v=>!v); setError("");}}>Join a table</Button>
-        {joinOpen && <><label className="manual-field">Invitation link<input className="join-link-input" value={invite} onChange={e=>setInvite(e.target.value)} inputMode="url" autoCapitalize="none" /></label><Button onClick={()=>join()}>Join table</Button>{canReadReceipts()&&<Button variant="secondary" onClick={scanInvite}>Scan invitation QR</Button>}</>}
+        <Button variant="text" aria-haspopup="dialog" onClick={()=>{setJoinError(""); joinPanel.current?.showModal();}}>Join a table</Button>
         {photo && (
           <>
             <p className="selection-status" role="status">
@@ -192,6 +194,21 @@ export default function HomePage() {
         {error && <p className="error-message" role="alert">{error}</p>}
         {notice && <p className="notice" role="status">{notice}</p>}
       </div>
+      <dialog ref={joinPanel} className="join-panel" aria-labelledby="join-panel-title" onClick={e=>{if(e.target===e.currentTarget) joinPanel.current?.close();}}>
+        <div className="join-panel-content">
+          <div className="join-panel-header">
+            <h2 id="join-panel-title">Join a table</h2>
+            <button className="join-panel-close" type="button" aria-label="Close join table" onClick={()=>joinPanel.current?.close()}>×</button>
+          </div>
+          <p>Join a friend's bill using their invitation link.</p>
+          <form className="join-panel-form" onSubmit={e=>{e.preventDefault(); join();}}>
+            <label className="join-panel-field">Invitation link<input className="join-link-input" value={invite} onChange={e=>{setInvite(e.target.value); setJoinError("");}} inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} aria-invalid={!!joinError} aria-describedby={joinError ? "join-panel-error" : undefined} /></label>
+            {joinError && <p className="error-message" id="join-panel-error" role="alert">{joinError}</p>}
+            <Button type="submit" disabled={!invite.trim()}>Join table</Button>
+            {canReadReceipts()&&<Button variant="secondary" onClick={scanInvite}>Scan invitation QR</Button>}
+          </form>
+        </div>
+      </dialog>
     </main>
   );
 }
