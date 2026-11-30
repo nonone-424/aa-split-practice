@@ -310,6 +310,8 @@ await step("07 表格：全部认领后可结算", async () => {
   expect(text.includes("Kai’s table") || text.includes("Kai's table"), "标题不对");
   expect(text.includes("All dishes claimed"), "缺少全部认领提示");
   expect(!(await page.getByRole("button", { name: "Settle bill" }).isDisabled()), "全部认领后 Settle 应该可用");
+  expect(await page.getByRole("button",{name:"Invite friends",exact:true}).count()===0,"房间进度页存在重复邀请按钮");
+  expect(await page.getByRole("link",{name:"Back to the invitation"}).count()===1,"缺少返回邀请的箭头");
   await shot("07-table-ready");
 });
 

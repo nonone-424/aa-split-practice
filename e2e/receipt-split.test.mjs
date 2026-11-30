@@ -3,6 +3,7 @@ import test from "node:test";
 import { parseReceipt } from "../lib/receipt-parse.ts";
 import { computeSplit, settleBill } from "../lib/bill.ts";
 import { dishFilterSummary } from "../lib/dish-filter.ts";
+import { isRecentBill, rememberRoomActivity, HOME_CONTINUE_WINDOW_MS } from "../lib/bill-activity.ts";
 
 const rows = [
   "爽口拍黄瓜 1 18 18", "夫妻肺片 1 46 46", "凉拌木耳菜 1 25 25",
@@ -74,4 +75,22 @@ test("dish filters display the correct before-fee totals for both diners and upd
   assert.equal(dishFilterSummary(updated,"two",updatedSplit,"mine").totalCents,1950);
   assert.equal(dishFilterSummary(updated,"one",updatedSplit,"unclaimed").totalCents,0);
   assert.equal(dishFilterSummary(updated,"one",updatedSplit,"all").totalCents,4200);
+});
+
+test("home continuation expires after five minutes of local inactivity without losing the bill", () => {
+  const original = Object.getOwnPropertyDescriptor(globalThis,"localStorage");
+  const store = new Map();
+  Object.defineProperty(globalThis,"localStorage",{configurable:true,value:{getItem:key=>store.get(key)??null,setItem:(key,value)=>store.set(key,value)}});
+  try {
+    const draft={roomCode:"ABCDEF12",createdAt:10000};
+    assert.equal(isRecentBill(draft,10000+HOME_CONTINUE_WINDOW_MS-1),true);
+    assert.equal(isRecentBill(draft,10000+HOME_CONTINUE_WINDOW_MS),false);
+    rememberRoomActivity(draft.roomCode,20000);
+    assert.equal(isRecentBill(draft,20000+HOME_CONTINUE_WINDOW_MS-1),true);
+    assert.equal(isRecentBill(draft,20000+HOME_CONTINUE_WINDOW_MS),false);
+    assert.equal(draft.createdAt,10000);
+  } finally {
+    if(original)Object.defineProperty(globalThis,"localStorage",original);
+    else delete globalThis.localStorage;
+  }
 });

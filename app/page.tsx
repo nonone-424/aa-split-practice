@@ -9,24 +9,19 @@ import { ReceiptIllustration } from "../components/ReceiptIllustration";
 import { HomeIcon } from "../components/HomeIcons";
 import { isNativeApp, nativePhoto } from "../lib/native-photo";
 import type { Bill } from "../lib/bill";
-import { billTitle, listSavedBills, paymentComplete } from "../lib/bill-history";
-import { getCurrentMemberId, isRoomOwner, memberUrl, fileToDataUrl, SAMPLE_RECEIPT } from "../lib/practice-room";
+import { billTitle, listSavedBills, canContinueBill, continuationHref } from "../lib/bill-history";
+import { isRecentBill } from "../lib/bill-activity";
+import { memberUrl, fileToDataUrl, SAMPLE_RECEIPT } from "../lib/practice-room";
 import { money } from "../lib/money";
 import { setPendingReceipt } from "../lib/pending-photo";
 import { canReadReceipts, readNativeQr } from "../lib/receipt-ocr";
 import { shared, roomRequest, roomOrigin } from "../lib/shared-room";
-import { computeSplit } from "../lib/bill";
 
 export default function HomePage() {
   const router = useRouter();
   const [ongoing, setOngoing] = useState<Bill[]>([]);
   useEffect(() => {
-    const refresh = () => setOngoing(listSavedBills().filter(b => {
-      if (!b.payer.name) return false;
-      const me = b.members.find(m=>m.id===getCurrentMemberId(b.roomCode));
-      if (isRoomOwner(b.roomCode)) return !b.settled || !paymentComplete(b);
-      return me && (!b.settled || (!me.paid && (computeSplit(b).shares.find(s=>s.memberId===me.id)?.totalCents ?? 0)>0));
-    }));
+    const refresh = () => setOngoing(listSavedBills().filter(b => canContinueBill(b) && isRecentBill(b)));
     refresh();
     let syncing = false;
     const sync = async () => {
@@ -38,9 +33,12 @@ export default function HomePage() {
       } finally { syncing = false; }
     };
     void sync();
-    const timer = window.setInterval(sync, 5000);
+    const timer = window.setInterval(()=>{refresh(); void sync();}, 5000);
+    const onVisible = () => { if (!document.hidden) { refresh(); void sync(); } };
     window.addEventListener("pageshow",refresh);
-    return () => { clearInterval(timer); window.removeEventListener("pageshow",refresh); };
+    window.addEventListener("storage",refresh);
+    document.addEventListener("visibilitychange",onVisible);
+    return () => { clearInterval(timer); window.removeEventListener("pageshow",refresh); window.removeEventListener("storage",refresh); document.removeEventListener("visibilitychange",onVisible); };
   }, []);
   const cameraInput = useRef<HTMLInputElement>(null);
   const galleryInput = useRef<HTMLInputElement>(null);
@@ -146,9 +144,7 @@ export default function HomePage() {
         <Link className="home-history" href="/history">Bill history</Link>
       </header>
 
-      {!photo && ongoing.length > 0 && <div className="home-ongoing" aria-label="Ongoing bills">{ongoing.map(b => <Link className="continue-room" key={b.roomCode} href={isRoomOwner(b.roomCode)
-        ? `/new/table${b.settled ? "/summary" : ""}?room=${b.roomCode}`
-        : memberUrl(b.roomCode,b.settled || b.mode === "equal" ? "/share" : "/dishes")}>
+      {!photo && ongoing.length > 0 && <div className="home-ongoing" aria-label="Ongoing bills">{ongoing.map(b => <Link className="continue-room" key={b.roomCode} href={continuationHref(b)}>
         <strong>Continue bill</strong><span>{billTitle(b)} · {b.settled ? "Transfers" : b.mode === "equal" ? "Open table" : "Picking dishes"} ›</span>
       </Link>)}</div>}
       <section className="intro">

@@ -1,6 +1,6 @@
 import type { Bill } from "./bill";
 import { payerMemberId, computeSplit } from "./bill";
-import { loadBill } from "./practice-room";
+import { getCurrentMemberId, isRoomOwner, loadBill, memberUrl } from "./practice-room";
 
 export function listSavedBills(): Bill[] {
   const bills: Bill[] = [];
@@ -23,4 +23,17 @@ export function paymentComplete(bill: Bill) {
 
 export function billTitle(bill: Bill) {
   return bill.title || bill.payer.name + "’s table";
+}
+
+export function canContinueBill(bill: Bill) {
+  if (!bill.payer.name) return false;
+  if (isRoomOwner(bill.roomCode)) return !bill.settled || !paymentComplete(bill);
+  const member = bill.members.find(m => m.id === getCurrentMemberId(bill.roomCode));
+  return Boolean(member && (!bill.settled || (!member.paid && (computeSplit(bill).shares.find(s=>s.memberId===member.id)?.totalCents ?? 0)>0)));
+}
+
+export function continuationHref(bill: Bill) {
+  return isRoomOwner(bill.roomCode)
+    ? `/new/table${bill.settled ? "/summary" : ""}?room=${bill.roomCode}`
+    : memberUrl(bill.roomCode,bill.settled || bill.mode === "equal" ? "/share" : "/dishes");
 }
