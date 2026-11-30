@@ -71,7 +71,11 @@ html:has(.join-panel[open]) { overflow: hidden; }
 .join-panel-form { display:grid; gap:12px; }
 .join-panel-field { display:grid; gap:8px; font-size:16px; font-weight:600; }
 .join-link-input { font-size:16px; font-weight:400; }
-.join-panel-close:focus-visible, .join-link-input:focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
+/* Dialogs focus the first control when they open, and WebKit treats that as
+   focus-visible, so the close button flashed a dark blue ring that vanished on
+   the next tap. Show the focus with a darker fill instead of an outline. */
+.join-panel-close:focus-visible { outline:none; background:#dbe2f8; }
+.join-link-input:focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
 html:has(.saved-bill-sheet[open]) { overflow:hidden; }
 .saved-bill-sheet { position:fixed; inset:auto 0 0; margin:0 auto; width:100%; max-width:375px; max-height:calc(100dvh - var(--app-top-inset)); border:0; padding:0; border-radius:24px 24px 0 0; background:var(--paper); color:var(--ink); overflow:hidden; }
 .native-app .saved-bill-sheet { max-width:100%; }
