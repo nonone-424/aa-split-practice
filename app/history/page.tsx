@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { BillHeader } from "../../components/BillHeader";
-import { billTitle, listSavedBills,paymentComplete,canContinueBill,continuationHref } from "../../lib/bill-history";
+import { billTitle, billMatchesQuery, listSavedBills,paymentComplete,canContinueBill,continuationHref } from "../../lib/bill-history";
 import { computeSplit } from "../../lib/bill";
 import { getCurrentMemberId,isRoomOwner } from "../../lib/practice-room";
 import type { Bill } from "../../lib/bill";
@@ -29,10 +29,10 @@ export default function HistoryPage() {
   }, []);
   return <main className="summary-screen">
     <BillHeader backHref="/" backLabel="Back to home" title="Bill history" description="Your bills saved on this device." />
-    <input className="history-search" aria-label="Search bills" value={query} onChange={e=>setQuery(e.target.value)} />
+    <input className="history-search" aria-label="Search bills" placeholder="Search name, date or room" value={query} onChange={e=>setQuery(e.target.value)} />
     <div className="claim-filters">{[["all","All"],["active","Active"],["pending","Pending"],["done","Done"]].map(([key,label])=><button key={key} aria-pressed={filter===key} onClick={()=>setFilter(key)}>{label}</button>)}</div>
     {bills?.length === 0 && <p className="summary-note">Your bills will appear here.</p>}
-    <ul className="history-list">{bills?.filter(b=> (filter==="all"||filter===(!b.settled?"active":paymentComplete(b)?"done":"pending")) && `${billTitle(b)} ${new Date(b.createdAt).toLocaleDateString()} ${b.roomCode}`.toLowerCase().includes(query.toLowerCase())).map(bill => {
+    <ul className="history-list">{bills?.filter(b=> (filter==="all"||filter===(!b.settled?"active":paymentComplete(b)?"done":"pending")) && billMatchesQuery(b, query)).map(bill => {
       const own=computeSplit(bill).shares.find(s=>s.memberId===getCurrentMemberId(bill.roomCode))?.totalCents ?? 0;
       const resume=canContinueBill(bill);
       return <li key={bill.roomCode}><Link href={resume?continuationHref(bill):`/history/record?room=${encodeURIComponent(bill.roomCode)}`}>
