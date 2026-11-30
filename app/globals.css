@@ -122,8 +122,8 @@ html:has(.saved-bill-sheet[open]) { overflow:hidden; }
   object-fit: contain;
 }
 .actions { display: grid; flex: none; gap: 6px; margin-top: 12px; }
-.home-ongoing { flex:0 1 auto; min-height:0; max-height:88px; overflow-y:auto; overscroll-behavior:contain; }
-.home-ongoing .continue-room { margin:6px 0; padding:8px 12px; }
+.home-ongoing { flex:0 0 auto; display:grid; gap:6px; margin:8px 0 0; }
+.home-ongoing .continue-room { margin:0; padding:10px 12px; }
 .home--photo .intro { padding-top:8px; }
 .home--photo .intro h1 { font-size:36px; line-height:40px; }
 .home--photo .intro p { margin-top:6px; }
@@ -133,7 +133,7 @@ html:has(.saved-bill-sheet[open]) { overflow:hidden; }
   .home .intro p { margin-top:6px; }
   .home-visual { margin-top:8px; }
   .actions { gap:4px; margin-top:8px; }
-  .home-ongoing { max-height:64px; }
+  /* No max-height here: the shortcut must never be cut in half on short phones. */
 }
 .button {
   display: inline-flex;

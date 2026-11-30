@@ -21,7 +21,9 @@ export default function HomePage() {
   const router = useRouter();
   const [ongoing, setOngoing] = useState<Bill[]>([]);
   useEffect(() => {
-    const refresh = () => setOngoing(listSavedBills().filter(b => canContinueBill(b) && isRecentBill(b)));
+    // Finished bills live in Bill history; the shortcut is only for bills that
+    // still need something from you (picking dishes, settling, transfers).
+    const refresh = () => setOngoing(listSavedBills().filter(b => !b.settled && canContinueBill(b) && isRecentBill(b)));
     refresh();
     let syncing = false;
     const sync = async () => {
