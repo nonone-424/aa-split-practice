@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "Table Split",
-  "short_name": "Table Split",
+  "name": "AA",
+  "short_name": "AA",
   "description": "Split a receipt with friends.",
   "start_url": "/",
   "scope": "/",

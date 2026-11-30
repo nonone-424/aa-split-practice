@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * End-to-end regression test for Table Split.
+ * End-to-end regression test for AA.
  *
  *   npm run e2e
  *

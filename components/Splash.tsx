@@ -43,7 +43,7 @@ export function Splash() {
         </svg>
       </span>
       <span className="splash-copy">
-        <span className="splash-word">Table Split</span>
+        <span className="splash-word">AA</span>
         <span className="splash-tag">Split the bill.</span>
       </span>
     </div>

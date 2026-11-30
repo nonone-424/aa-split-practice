@@ -70,7 +70,7 @@ export function JoinTable({ code: fallback }: { code: string }) {
     <main className="join-screen">
       <BillHeader backHref="/" backLabel="Back to home" navigationTitle={`Room ${code}`} title="Join the table" description={`${payer} invited you to split a bill.`} />
       <ReceiptIllustration paired />
-      {appLink && <a className="button button--secondary" href={appLink}>Open in Table Split</a>}
+      {appLink && <a className="button button--secondary" href={appLink}>Open in AA</a>}
       {existing ? (
         <div className="join-form join-returning">
           <div className="join-member" aria-label="You are already at this table">
