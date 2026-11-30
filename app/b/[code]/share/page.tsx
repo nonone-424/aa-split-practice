@@ -76,8 +76,8 @@ export default function SharePage() {
   return (
     <main className="share-screen">
       <BillHeader
-        backHref={memberUrl(code, equal || bill.settled ? "" : "/dishes")}
-        backLabel={equal || bill.settled ? "Back to the table" : "Back to your dishes"}
+        backHref={payer && bill.settled ? `/new/table/summary?room=${code}` : payer && equal ? `/new/invite?room=${code}` : memberUrl(code, equal || bill.settled ? "" : "/dishes")}
+        backLabel={payer && bill.settled ? "Back to bill summary" : payer && equal ? "Back to the invitation" : equal || bill.settled ? "Back to the table" : "Back to your dishes"}
         navigationTitle={`Room ${bill.roomCode}`}
         title="Your share"
         description=""
@@ -127,12 +127,12 @@ export default function SharePage() {
         </>
       )}
 
-      <div className="share-footer">
-        {payer ? <Button onClick={() => router.push(bill.settled ? `/new/table/summary?room=${code}` : `/new/table?room=${code}`)}>View table progress</Button> :
+      {!payer && <div className="share-footer">
+        {
           !bill.settled ? <><p role="status">Waiting for {payerName} to settle the bill.</p>{!isRoomOwner(code)&&<Button variant="text" onClick={async()=>{if(!window.confirm("Leave this table?"))return;try{if(shared(code))await roomRequest(code,"leave",{});else saveBill({...bill,members:bill.members.filter(m=>m.id!==me.id)});clearCurrentMemberId(code);router.replace("/");}catch{window.alert("Could not leave table.");}}}>Leave table</Button>}</> : share.totalCents<=0 ? <><Button onClick={()=>router.replace("/")}>Done · Back to home</Button><SavedBillSheet bill={bill}/></> : (
           <Button onClick={() => router.push(memberUrl(code, "/pay"))}>Pay {payerName} {rm(share.totalCents)}</Button>
         )}
-      </div>
+      </div>}
     </main>
   );
 }

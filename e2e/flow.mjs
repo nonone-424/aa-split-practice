@@ -514,6 +514,11 @@ await step("11 手动账单：付款人建桌并邀请", async () => {
   expect(page.url().includes("/share"), `均摊模式应直接到个人结算：${page.url()}`);
   expect((await body()).includes("Estimated share"), "均摊结算页不对");
   roomCode = new URL(page.url()).searchParams.get("room");
+  expect(await page.getByRole("button",{name:"View table progress"}).count()===0,"个人明细里存在重复的房间入口");
+  await page.getByRole("link",{name:"Back to the invitation"}).click();
+  await page.getByRole("button",{name:"View table progress"}).waitFor();
+  await page.getByRole("button",{name:"My share of the bill"}).click();
+  await page.getByRole("heading",{name:"Your share"}).waitFor();
 });
 
 await step("11 均摊：第二人加入后各 RM 12.00", async () => {
