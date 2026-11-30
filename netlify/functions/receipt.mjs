@@ -115,11 +115,19 @@ export default async function handler(request) {
   }
   if (!response.ok) {
     const detail = await response.text().catch(() => "");
+    // Fingerprint only: length, head, tail, whitespace. Never the key itself.
+    const keyInfo = {
+      length: key.length,
+      prefix: key.slice(0, 7),
+      suffix: key.slice(-4),
+      hasWhitespace: /\s/.test(key),
+      hasQuotes: /["']/.test(key),
+    };
     console.error("ILMU returned", response.status, detail.slice(0, 300));
     // Surface the upstream reason so a broken key or model name is obvious
     // from the client instead of only in the function logs.
     return Response.json(
-      { error: "The reading service failed", upstreamStatus: response.status, upstream: detail.slice(0, 400) },
+      { error: "The reading service failed", upstreamStatus: response.status, keyInfo, upstream: detail.slice(0, 400) },
       { status: 502, headers },
     );
   }
