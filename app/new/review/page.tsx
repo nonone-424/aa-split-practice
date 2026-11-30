@@ -86,7 +86,7 @@ export default function ReviewReceipt() {
       if (!active) return;
       const rows = rowsFromLines(lines);
       const parsed = parseReceipt(rows);
-      setSawLines(rows.slice(0, 12));
+      setSawLines(rows.slice(0, 12).map(row => row.cells.map(cell => cell.text).join(" ")));
       setPrinted(parsed.totalCents);
       setItems(parsed.items);
       setAmounts({ service: money(parsed.serviceCents), tax: money(parsed.sstCents),

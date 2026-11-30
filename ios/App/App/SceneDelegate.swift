@@ -1,6 +1,7 @@
 import UIKit
 import Capacitor
 import Vision
+import CoreImage
 import WebKit
 import Photos
 
@@ -45,6 +46,30 @@ public class ReceiptOcrPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
+    private static let ciContext = CIContext(options: [.useSoftwareRenderer: false])
+
+    /// Thermal receipts are low contrast and small; upscale, grey out the paper
+    /// tint and lift the contrast before Vision sees them.
+    static func enhance(_ cgImage: CGImage) -> CGImage? {
+        var image = CIImage(cgImage: cgImage)
+        let targetWidth: CGFloat = 1800
+        let scale = max(1, targetWidth / image.extent.width)
+        if scale > 1 {
+            image = image.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
+        }
+        let controls = CIFilter(name: "CIColorControls", parameters: [
+            kCIInputImageKey: image,
+            kCIInputSaturationKey: 0,
+            kCIInputContrastKey: 1.3,
+            kCIInputBrightnessKey: 0.02
+        ])?.outputImage ?? image
+        let sharpened = CIFilter(name: "CISharpenLuminance", parameters: [
+            kCIInputImageKey: controls,
+            kCIInputSharpnessKey: 0.4
+        ])?.outputImage ?? controls
+        return ciContext.createCGImage(sharpened, from: sharpened.extent)
+    }
+
     @objc func recognize(_ call: CAPPluginCall) {
         guard let dataUrl = call.getString("dataUrl"),
               let comma = dataUrl.firstIndex(of: ","),
@@ -59,9 +84,12 @@ public class ReceiptOcrPlugin: CAPPlugin, CAPBridgedPlugin {
             let request = VNRecognizeTextRequest()
             request.recognitionLevel = .accurate
             request.usesLanguageCorrection = true
+            // Small thermal print is often missed at the default floor.
+            request.minimumTextHeight = 0.006
             // Chinese receipts are common here, so ask Vision for them as well.
             request.recognitionLanguages = ["zh-Hans", "zh-Hant", "en-US", "ms-MY"]
-            let handler = VNImageRequestHandler(cgImage: cgImage, options: [:])
+            let prepared = ReceiptOcrPlugin.enhance(cgImage) ?? cgImage
+            let handler = VNImageRequestHandler(cgImage: prepared, options: [:])
             do {
                 try handler.perform([request])
                 let lines: [[String: Any]] = (request.results ?? []).compactMap { observation in
