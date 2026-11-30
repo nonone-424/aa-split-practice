@@ -33,7 +33,7 @@
   cursor: pointer;
   min-height: 44px;
 }
-.share-chevron { color: #4a526d; transition: transform .15s ease; }
+.share-chevron { color: #4a526d; }
 .share-chevron--open { transform: rotate(180deg); }
 .share-toggle:focus-visible { outline: 3px solid #f3ad21; outline-offset: 2px; border-radius: 8px; }
 

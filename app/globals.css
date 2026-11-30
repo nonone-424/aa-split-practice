@@ -8,6 +8,7 @@
   --error: #a93327;
   --success: #196449;
   --app-top-inset: max(44px, env(safe-area-inset-top, 0px));
+  --spring-ease: cubic-bezier(.22, .8, .32, 1.2);
 }
 
 * { box-sizing: border-box; }
@@ -49,9 +50,6 @@ html:has(.join-panel[open]) { overflow: hidden; }
 .join-panel { position:fixed; inset:auto 0 0; margin:0 auto; width:100%; max-width:375px; max-height:calc(100dvh - var(--app-top-inset)); border:0; padding:0; border-radius:24px 24px 0 0; background:var(--paper); color:var(--ink); overflow:auto; overscroll-behavior:contain; }
 .native-app .join-panel { max-width:100%; }
 .join-panel::backdrop { background:rgba(17,26,60,.48); }
-.join-panel[open] { animation:join-panel-enter 180ms ease-out; }
-@keyframes join-panel-enter { from { transform:translateY(24px); opacity:0; } to { transform:translateY(0); opacity:1; } }
-@media (prefers-reduced-motion:reduce) { .join-panel[open] { animation:none; } }
 .join-panel-content { padding:20px 24px calc(env(safe-area-inset-bottom, 0px) + 24px); }
 .join-panel-header { display:flex; align-items:center; justify-content:space-between; gap:12px; }
 .join-panel-header h2 { margin:0; color:var(--blue); font-size:24px; line-height:32px; font-weight:700; }
@@ -65,8 +63,6 @@ html:has(.saved-bill-sheet[open]) { overflow:hidden; }
 .saved-bill-sheet { position:fixed; inset:auto 0 0; margin:0 auto; width:100%; max-width:375px; max-height:calc(100dvh - var(--app-top-inset)); border:0; padding:0; border-radius:24px 24px 0 0; background:var(--paper); color:var(--ink); overflow:hidden; }
 .native-app .saved-bill-sheet { max-width:100%; }
 .saved-bill-sheet::backdrop { background:rgba(17,26,60,.48); }
-.saved-bill-sheet[open] { animation:join-panel-enter 180ms ease-out; }
-@media (prefers-reduced-motion:reduce) { .saved-bill-sheet[open] { animation:none; } }
 .saved-bill-sheet-layout { display:flex; flex-direction:column; max-height:calc(100dvh - var(--app-top-inset)); }
 .saved-bill-sheet-header { display:flex; align-items:center; gap:12px; padding:16px 24px 12px; border-bottom:1px solid #d9dce4; flex:none; }
 .saved-bill-sheet-header h2 { margin:0; font-size:24px; font-weight:700; color:var(--blue); }
@@ -192,3 +188,52 @@ html:has(.saved-bill-sheet[open]) { overflow:hidden; }
 .continue-room span { font-size: 13px; }
 .sync-message { padding: 10px 14px; background: #fff2d6; color: #704700; font-size: 13px; border-radius: 10px; }
 .transfer-review { display: block; padding: 8px 0; color: var(--blue); font-size: 13px; text-decoration: underline; }
+
+/* Short, damped spring responses: only transform/opacity, never page layout. */
+@keyframes spring-sheet {
+  0% { transform:translateY(56px); opacity:0; }
+  57% { transform:translateY(-5px); opacity:1; }
+  79% { transform:translateY(1.5px); }
+  100% { transform:translateY(0); opacity:1; }
+}
+@keyframes spring-dialog {
+  0% { transform:translateY(12px) scale(.96); opacity:0; }
+  62% { transform:translateY(-1px) scale(1.015); opacity:1; }
+  82% { transform:translateY(0) scale(.997); }
+  100% { transform:translateY(0) scale(1); opacity:1; }
+}
+@keyframes spring-selection {
+  0% { transform:scale(.8); }
+  55% { transform:scale(1.12); }
+  78% { transform:scale(.97); }
+  100% { transform:scale(1); }
+}
+@keyframes spring-number {
+  0% { transform:translateY(4px) scale(.96); opacity:.72; }
+  62% { transform:translateY(-1px) scale(1.035); opacity:1; }
+  100% { transform:translateY(0) scale(1); opacity:1; }
+}
+@keyframes spring-backdrop { from { opacity:0; } to { opacity:1; } }
+
+@media (prefers-reduced-motion:no-preference) {
+  .button:not(:disabled), .join-panel-close, .bill-back, .claim-filters button {
+    transition:transform 280ms var(--spring-ease), background-color 140ms ease, border-color 140ms ease;
+  }
+  .button:not(:disabled):not([aria-disabled="true"]):active, .join-panel-close:active,
+  .bill-back:active, .claim-filters button:active { transform:scale(.965); transition-duration:80ms; }
+  .join-panel[open], .saved-bill-sheet[open] { animation:spring-sheet 360ms ease-out both; box-shadow:0 10px 0 var(--paper); }
+  .settle-confirm[open], .receipt-editor[open] { animation:spring-dialog 300ms ease-out both; }
+  .join-panel[open]::backdrop, .saved-bill-sheet[open]::backdrop,
+  .settle-confirm[open]::backdrop, .receipt-editor[open]::backdrop { animation:spring-backdrop 180ms ease-out both; }
+  .claim-item { transition:background-color 140ms ease, border-color 140ms ease; }
+  .claim-item--mine .claim-check, .join-colour--selected .join-colour-dot,
+  .join-member-avatar { animation:spring-selection 300ms ease-out; }
+  .motion-amount { animation:spring-number 280ms ease-out; }
+  .paid-stamp { animation:spring-selection 380ms ease-out; }
+  .claim-progress-bar > span { transition:transform 320ms var(--spring-ease); }
+  .share-chevron { transition:transform 280ms var(--spring-ease); }
+}
+@media (prefers-reduced-motion:reduce) {
+  .button, .join-panel-close, .bill-back, .claim-filters button, .share-chevron,
+  .claim-progress-bar > span, .claim-item { transition:none; }
+}

@@ -107,7 +107,7 @@ export default function DishesPage() {
         <span className="claim-progress-names">{names}</span>
         <span className="claim-progress-count">{claimedCount} of {bill.items.length} claimed</span>
         <span className="claim-progress-bar" aria-hidden="true">
-          <span style={{ width: `${bill.items.length ? (claimedCount / bill.items.length) * 100 : 0}%` }} />
+          <span style={{ transform: `scaleX(${bill.items.length ? claimedCount / bill.items.length : 0})` }} />
         </span>
       </div>
 

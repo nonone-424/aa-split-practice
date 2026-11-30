@@ -162,6 +162,22 @@ await step("01 首页：加入账单弹出独立面板", async () => {
   expect(await trigger.evaluate(el => document.activeElement === el), "关闭面板后未恢复入口焦点");
 });
 
+await step("01 首页：弹簧动画尊重系统减少动态效果设置", async () => {
+  const trigger = page.getByRole("button", { name: "Join a table", exact: true });
+  const panel = page.getByRole("dialog", { name: "Join a table" });
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  await trigger.click();
+  await panel.waitFor();
+  expect(await panel.evaluate(el=>getComputedStyle(el).animationName)==="spring-sheet","弹层没有弹簧动画");
+  await panel.getByRole("button",{name:"Close join table"}).click();
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await trigger.click();
+  await panel.waitFor();
+  expect(await panel.evaluate(el=>getComputedStyle(el).animationName)==="none","减少动态效果时仍播放动画");
+  await panel.getByRole("button",{name:"Close join table"}).click();
+  await page.emulateMedia({reducedMotion:"no-preference"});
+});
+
 await step("01 首页：选图后出现读取入口", async () => {
   await page.locator('input[type="file"]').first().setInputFiles(receiptPath);
   await page.waitForTimeout(500);

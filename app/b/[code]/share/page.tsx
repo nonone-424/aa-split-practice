@@ -85,7 +85,7 @@ export default function SharePage() {
 
       <section className={`share-banner ${me.paid ? "share-banner--paid" : ""}`} aria-label="Amount due">
         <p className="share-banner-label">{!bill.settled ? "Estimated share" : payer ? "Your own share" : share.totalCents<=0 ? "No payment required" : `You owe ${payerName}`}</p>
-        <p className="share-banner-amount">{rm(share.totalCents)}</p>
+        <p key={share.totalCents} className="share-banner-amount motion-amount">{rm(share.totalCents)}</p>
       </section>
 
       {equal ? (
