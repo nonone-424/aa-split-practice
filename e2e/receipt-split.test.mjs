@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { parseReceipt } from "../lib/receipt-parse.ts";
 import { computeSplit, settleBill } from "../lib/bill.ts";
+import { dishFilterSummary } from "../lib/dish-filter.ts";
 
 const rows = [
   "爽口拍黄瓜 1 18 18", "夫妻肺片 1 46 46", "凉拌木耳菜 1 25 25",
@@ -50,4 +51,27 @@ test("rounding without a participating payer is allocated across diners and sett
   assert.equal(computeSplit(settled).allocatedTotalCents,1003);
   assert.deepEqual(computeSplit(settled).shares.map(s=>s.totalCents),[502,501]);
   assert.deepEqual(computeSplit({...settled,receiptTotalCents:9999}),settled.settlement);
+});
+
+test("dish filters display the correct before-fee totals for both diners and update after claims", () => {
+  const draft = {
+    mode: "dishes", settled: false,
+    items: [{id:"a",name:"Rice",cents:1200},{id:"b",name:"Soup",cents:2100},{id:"c",name:"Tea",cents:900}],
+    receiptTotalCents: 4620, serviceCents: 420, sstCents: 0, roundingCents: 0,
+    payer: {name:"A",memberId:"one"},
+    members: [{id:"one",claims:["a","b"]},{id:"two",claims:["b"]}],
+  };
+  const split=computeSplit(draft);
+  for (const [id, mine] of [["one",2250],["two",1050]]) {
+    assert.equal(dishFilterSummary(draft,id,split,"all").totalCents,4200);
+    assert.equal(dishFilterSummary(draft,id,split,"mine").totalCents,mine);
+    const unclaimed=dishFilterSummary(draft,id,split,"unclaimed");
+    assert.equal(unclaimed.totalCents,900);
+    assert.deepEqual(unclaimed.items.map(item=>item.id),["c"]);
+  }
+  const updated={...draft,members:[draft.members[0],{id:"two",claims:["b","c"]}]};
+  const updatedSplit=computeSplit(updated);
+  assert.equal(dishFilterSummary(updated,"two",updatedSplit,"mine").totalCents,1950);
+  assert.equal(dishFilterSummary(updated,"one",updatedSplit,"unclaimed").totalCents,0);
+  assert.equal(dishFilterSummary(updated,"one",updatedSplit,"all").totalCents,4200);
 });
