@@ -116,7 +116,12 @@ export default async function handler(request) {
   if (!response.ok) {
     const detail = await response.text().catch(() => "");
     console.error("ILMU returned", response.status, detail.slice(0, 300));
-    return fail(502, "The reading service failed");
+    // Surface the upstream reason so a broken key or model name is obvious
+    // from the client instead of only in the function logs.
+    return Response.json(
+      { error: "The reading service failed", upstreamStatus: response.status, upstream: detail.slice(0, 400) },
+      { status: 502, headers },
+    );
   }
 
   const payload = await response.json().catch(() => null);
