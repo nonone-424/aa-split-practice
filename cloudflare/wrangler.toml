@@ -7,6 +7,7 @@ compatibility_flags = ["nodejs_compat"]
 directory = "web"
 binding = "ASSETS"
 
-[[hyperdrive]]
-binding = "HYPERDRIVE"
-id = "723ec4ef2373492a95708ba0b6341a51"
+
+# Database access uses Supabase REST (PostgREST) via Worker secrets:
+#   SUPABASE_URL + SUPABASE_SECRET_KEY  (npx wrangler secret put ...)
+# No Hyperdrive: its TCP pool hangs under concurrent polling (see README).

@@ -30,8 +30,9 @@ dashboard (never commit it). Local dev needs
 
 ## Gotchas (both cost us hours)
 
-1. Hyperdrive must point at the **direct connection** (port 5432). The Supabase
-   transaction pooler (6543) fails with "proxy request failed".
-2. `pg.Pool` must set `prepareThreshold: 0`. Hyperdrive does not support the
-   extended query protocol; without it any write path that runs enough queries
-   for pg to auto-prepare (settle) hangs until the runtime cancels the request.
+1. Hyperdrive + node-postgres is gone: Hyperdrive intermittently hangs queries
+   under concurrent polling and exhausts the pool. The worker now talks to
+   Supabase's REST API (PostgREST) with two secrets (`SUPABASE_URL`,
+   `SUPABASE_SECRET_KEY`) — plain HTTP, no pool to leak.
+2. Historical: even on Hyperdrive's direct 5432 connection, `pg` needed
+   `prepareThreshold: 0` (settle hung on the extended query protocol).

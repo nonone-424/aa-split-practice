@@ -1,18 +1,10 @@
 // AA Split — Workers entry: static assets + /api/rooms functions.
-import pg from "pg";
+//
+// The room store is Supabase Postgres accessed over its REST API (PostgREST).
+// An earlier revision used Hyperdrive + node-postgres, but Hyperdrive
+// intermittently hangs queries under concurrent polling, which exhausted the
+// connection pool. Plain HTTP has no pool to exhaust.
 import { applyRoomAction, fail, roomPath } from "./functions/api/rooms/room-actions.mjs";
-
-let pool;
-
-function getPool(env) {
-  if (!pool) {
-    // Hyperdrive does not support the extended query protocol, so keep every
-    // statement in the simple text path (pg prepares automatically after 5 uses).
-    pool = new pg.Pool({ connectionString: env.HYPERDRIVE.connectionString, max: 3, prepareThreshold: 0 });
-    pool.on("error", error => console.error("Idle database connection failed", error.code || error.name));
-  }
-  return pool;
-}
 
 const CORS = origin => ({
   "Access-Control-Allow-Origin": origin || "*",
@@ -27,6 +19,32 @@ export default {
     return env.ASSETS.fetch(request);
   },
 };
+
+async function rest(env, path, options = {}) {
+  const response = await fetch(env.SUPABASE_URL + "/rest/v1/" + path, {
+    ...options,
+    headers: {
+      apikey: env.SUPABASE_SECRET_KEY,
+      Authorization: "Bearer " + env.SUPABASE_SECRET_KEY,
+      "Content-Type": "application/json",
+      ...(options.headers || {}),
+    },
+  });
+  if (!response.ok) throw Object.assign(new Error("REST " + response.status + " " + (await response.text()).slice(0, 200)), { status: 502 });
+  const text = await response.text();
+  return text ? JSON.parse(text) : null;
+}
+
+const loadRoom = async (env, code) => {
+  const rows = await rest(env, `table_rooms?code=eq.${encodeURIComponent(code)}&expires_at=gt.${new Date().toISOString()}&select=state&limit=1`);
+  return rows?.[0]?.state ?? null;
+};
+
+const saveRoom = (env, code, room) => rest(env, "table_rooms", {
+  method: "POST",
+  headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+  body: JSON.stringify({ code, state: room, expires_at: new Date(room.expires).toISOString() }),
+});
 
 async function handleApi(request, env, url) {
   const origin = request.headers.get("origin");
@@ -48,25 +66,23 @@ async function handleApi(request, env, url) {
       try { data = JSON.parse(body); } catch { return fail(400, "Invalid request"); }
       if (!data || typeof data !== "object" || Array.isArray(data)) return fail(400, "Invalid request");
     }
-    const database = getPool(env);
-    const client = await database.connect();
-    try {
-      await client.query("BEGIN");
-      if (action) await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [code]);
-      const { rows } = await client.query("SELECT state FROM table_rooms WHERE code=$1 AND expires_at > now()", [code]);
-      const result = applyRoomAction(rows[0]?.state, { code, action, token, invite: request.headers.get("x-invite"), data });
-      if (result.changed) {
-        await client.query(`INSERT INTO table_rooms(code,state,expires_at) VALUES ($1,$2,$3)
-          ON CONFLICT (code) DO UPDATE SET state=excluded.state,expires_at=excluded.expires_at`, [code, JSON.stringify(result.room), new Date(result.room.expires)]);
+    let room = await loadRoom(env, code);
+    const result = applyRoomAction(room, { code, action, token, invite: request.headers.get("x-invite"), data });
+    if (result.changed) {
+      // Concurrent writers both computed a room from the same snapshot; the
+      // last upsert wins on roomCode collision, so retry once against the
+      // stored revision when we did not build on top of it.
+      if (room && result.room.revision !== room.revision + 1) {
+        room = await loadRoom(env, code);
+        const retried = applyRoomAction(room, { code, action, token, invite: request.headers.get("x-invite"), data });
+        if (retried.changed) await saveRoom(env, code, retried.room);
+        return json(200, retried.response);
       }
-      await client.query("COMMIT");
-      return json(200, !action && url.searchParams.get("revision") === String(result.response.revision) ? { unchanged: true, revision: result.response.revision } : result.response);
-    } catch (error) {
-      await client.query("ROLLBACK");
-      throw error;
-    } finally { client.release(); }
+      await saveRoom(env, code, result.room);
+    }
+    return json(200, !action && url.searchParams.get("revision") === String(result.response.revision) ? { unchanged: true, revision: result.response.revision } : result.response);
   } catch (error) {
-    if (!error.status) console.error("Room operation failed", error.code || error.name);
+    if (!error.status) console.error("Room operation failed", error.code || error.name, error.message);
     return json(error.status || 500, { error: error.status ? error.message : "Unavailable" });
   }
 }
