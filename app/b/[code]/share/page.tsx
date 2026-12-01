@@ -8,7 +8,8 @@ import { SavedBillSheet } from "../../../../components/SavedBillDetails";
 import { payerMemberId, computeSplit, distributeRemainder, shareFor } from "../../../../lib/bill";
 import type { Bill } from "../../../../lib/bill";
 import { money, rm } from "../../../../lib/money";
-import { getCurrentMemberId, memberUrl, loadBill, membersClaiming, clearCurrentMemberId, saveBill, isRoomOwner } from "../../../../lib/practice-room";
+import { getCurrentMemberId, memberUrl, loadBill, membersClaiming, clearCurrentMemberId, saveBill, isRoomOwner, safeRoomCode,
+} from "../../../../lib/practice-room";
 import { shared,roomRequest } from "../../../../lib/shared-room";
 import { useResume } from "../../../../lib/use-resume";
 import "./share.css";
@@ -16,7 +17,7 @@ import "./share.css";
 export default function SharePage() {
 
   const router = useRouter();
-  const code = useSearchParams().get("room") || "K7M4";
+  const code = safeRoomCode(useSearchParams().get("room") || "K7M4");
   const [bill, setBill] = useState<Bill | null>(null);
   const [memberId, setMemberId] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(true);

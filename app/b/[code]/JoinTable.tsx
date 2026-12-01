@@ -7,14 +7,14 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { BillHeader } from "../../../components/BillHeader";
 import { Button } from "../../../components/Button";
 import {
-  addMember, getCurrentMemberId, memberUrl, loadBill, MEMBER_COLOURS, saveBill, setCurrentMemberId,
+  addMember, getCurrentMemberId, memberUrl, loadBill, MEMBER_COLOURS, saveBill, setCurrentMemberId, safeRoomCode,
 } from "../../../lib/practice-room";
 import { useResume } from "../../../lib/use-resume";
 import { shared, acceptInvite, roomRequest } from "../../../lib/shared-room";
 import "./join.css";
 
 export function JoinTable({ code: fallback }: { code: string }) {
-  const code = useSearchParams().get("room") || fallback;
+  const code = safeRoomCode(useSearchParams().get("room") || fallback);
   const router = useRouter();
   const [payer, setPayer] = useState("Kai");
   const [name, setName] = useState("");

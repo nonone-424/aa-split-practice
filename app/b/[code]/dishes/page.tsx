@@ -11,6 +11,7 @@ import type { Bill } from "../../../../lib/bill";
 import { money, rm } from "../../../../lib/money";
 import {
   getCurrentMemberId, isRoomOwner, memberUrl, loadBill, membersClaiming, saveBill, toggleClaim, clearCurrentMemberId,
+  safeRoomCode,
 } from "../../../../lib/practice-room";
 import { useResume } from "../../../../lib/use-resume";
 import { shared, roomRequest } from "../../../../lib/shared-room";
@@ -19,7 +20,7 @@ import "./dishes.css";
 export default function DishesPage() {
 
   const router = useRouter();
-  const code = useSearchParams().get("room") || "K7M4";
+  const code = safeRoomCode(useSearchParams().get("room") || "K7M4");
   const [bill, setBill] = useState<Bill | null>(null);
   const [memberId, setMemberId] = useState<string | null>(null);
   const [ready, setReady] = useState(false);

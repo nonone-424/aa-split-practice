@@ -3,8 +3,14 @@ import type { Bill, BillItem, Member } from "./bill";
 
 export const PRACTICE_ROOM_CODE = "K7M4";
 
+// Every room code is eight hex digits; anything else came from a crafted URL,
+// so normalise it to the safe practice room instead of passing it around.
+export function safeRoomCode(code: string | null | undefined) {
+  return code && /^[A-F0-9]{8}$/.test(code) ? code : PRACTICE_ROOM_CODE;
+}
+
 export function activeRoomCode() {
-  return new URLSearchParams(window.location.search).get("room") || sessionStorage.getItem("tablesplit.active-room") || PRACTICE_ROOM_CODE;
+  return safeRoomCode(new URLSearchParams(window.location.search).get("room") || sessionStorage.getItem("tablesplit.active-room") || PRACTICE_ROOM_CODE);
 }
 
 export function startRoom() {

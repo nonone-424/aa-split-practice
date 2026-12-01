@@ -21,6 +21,9 @@ export function acceptInvite(code: string) {
 }
 
 export async function roomRequest(code: string, action = "", data?: unknown) {
+  // Room codes are always eight hex digits; normalise crafted values before
+  // they reach the URL.
+  if (!/^[A-F0-9]{8}$/.test(code)) throw new Error("Invalid room code");
   const origin = roomOrigin(code);
   if (!origin) throw new Error("Shared rooms are not configured for this build.");
   const identityKey = prefix(code) + ".identity";
