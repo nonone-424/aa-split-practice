@@ -39,7 +39,6 @@ export default function ReviewReceipt() {
   const [price, setPrice] = useState("");
   const [printed, setPrinted] = useState<number | null>(null);
   const [error, setError] = useState("");
-  const [zoomed,setZoomed]=useState(false);
 
   const dialog = useRef<HTMLDialogElement>(null);
 
@@ -165,11 +164,11 @@ export default function ReviewReceipt() {
       <BillHeader backHref="/" backLabel="Back to home" title="Review receipt" description="Check the items before you split." />
 
       {reading ? (
-        <p className="review-sample">Reading your photo…</p>
+        <p className="review-sample">Reading your photo with ILMU AI…</p>
       ) : scanSource === "ai" ? (
         <p className="review-sample review-sample--scan">Read by ILMU AI. Check each line against your receipt.</p>
       ) : scanSource === "device" ? (
-        <p className="review-sample review-sample--scan">Read on this phone. Check each line against your receipt.</p>
+        <p className="review-sample review-sample--scan">Read on this phone (the online reader was unavailable). Check each line against your receipt.</p>
       ) : (
         <p className="review-sample">Sample receipt — take a photo to read a real one.</p>
       )}
@@ -187,7 +186,7 @@ export default function ReviewReceipt() {
           )}
         </div>
       )}
-      {photo.current && <details className="receipt-original"><summary>View original receipt</summary><button className="button button--text" onClick={()=>setZoomed(v=>!v)}>{zoomed?"Fit receipt":"Zoom receipt"}</button><div className="receipt-scroll"><img style={{width:zoomed?"200%":"100%",maxWidth:"none"}} src={photo.current.dataUrl} alt="Original receipt" /></div></details>}
+      {photo.current && <details className="receipt-original"><summary>View original receipt</summary><div className="receipt-scroll"><img src={photo.current.dataUrl} alt="Original receipt" /></div></details>}
 
       <section className="review-items" aria-label="Receipt items">
         {items.map(item => (

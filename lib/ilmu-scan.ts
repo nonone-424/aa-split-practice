@@ -26,6 +26,39 @@ function normalise(payload: unknown): ServerScan | null {
   };
 }
 
+function loadImage(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error("image"));
+    image.src = src;
+  });
+}
+
+/**
+ * Phone photos are several megabytes, which makes the upload and the model
+ * slow. A 1400px long edge is still plenty for a receipt and cuts the wait by
+ * more than half.
+ */
+async function shrinkPhoto(dataUrl: string, maxSide = 1400): Promise<string> {
+  if (typeof document === "undefined") return dataUrl;
+  try {
+    const image = await loadImage(dataUrl);
+    const longest = Math.max(image.naturalWidth, image.naturalHeight);
+    if (!longest || longest <= maxSide) return dataUrl;
+    const scale = maxSide / longest;
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(image.naturalWidth * scale);
+    canvas.height = Math.round(image.naturalHeight * scale);
+    const context = canvas.getContext("2d");
+    if (!context) return dataUrl;
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL("image/jpeg", 0.82);
+  } catch {
+    return dataUrl;
+  }
+}
+
 /**
  * Reads a bill with the ILMU vision model through our own room server.
  * The API key never reaches the phone; the server holds it.
@@ -33,7 +66,11 @@ function normalise(payload: unknown): ServerScan | null {
  */
 export async function scanReceiptOnServer(code: string, dataUrl: string): Promise<ServerScan | null> {
   if (!dataUrl.startsWith("data:image/")) return null;
-  const origin = roomOrigin(code || PRACTICE_ROOM_CODE);
+  const photo = await shrinkPhoto(dataUrl);
+  // Prefer the origin the app is actually served from: a room code from an
+  // older session can still carry a stored origin that no longer answers.
+  const served = typeof location !== "undefined" && location.protocol === "https:" ? location.origin : "";
+  const origin = served || roomOrigin(code || PRACTICE_ROOM_CODE);
   if (!origin) return null;
   const url = `${origin.replace(/\/$/, "")}/api/receipt`;
 
@@ -43,7 +80,7 @@ export async function scanReceiptOnServer(code: string, dataUrl: string): Promis
         url,
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        data: { dataUrl },
+        data: { dataUrl: photo },
         connectTimeout: 8000,
         readTimeout: 70000,
       });
@@ -53,7 +90,7 @@ export async function scanReceiptOnServer(code: string, dataUrl: string): Promis
     const response = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ dataUrl }),
+      body: JSON.stringify({ dataUrl: photo }),
       signal: AbortSignal.timeout(70000),
     });
     if (!response.ok) return null;
