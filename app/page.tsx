@@ -54,15 +54,6 @@ export default function HomePage() {
   const [invite,setInvite] = useState("");
   const [web,setWeb] = useState(false);
   useEffect(()=>setWeb(!isNativeApp()),[]);
-  function openSampleReceipt() {
-    const receipt = SAMPLE_RECEIPT;
-    sessionStorage.setItem("tablesplit.review-items",JSON.stringify({
-      items:[...receipt.items,receipt.missingItem],
-      amounts:{service:money(receipt.serviceCents),tax:money(receipt.sstCents),receipt:money(receipt.receiptTotalCents)},
-      adjustment:"",sample:true,printed:receipt.receiptTotalCents,
-    }));
-    router.push("/new/review");
-  }
   function join(value=invite) {
     try {
       const url = new URL(value.trim());
@@ -178,7 +169,6 @@ export default function HomePage() {
           <HomeIcon name="upload" /> Upload a photo
         </Button>
         <Link href="/new/manual" className="button button--text" onClick={()=>sessionStorage.removeItem("tablesplit.manual-draft")}>Enter manually</Link>
-        {web && !photo && <Button variant="text" onClick={openSampleReceipt}>Try a sample receipt</Button>}
         <Button variant="text" aria-haspopup="dialog" onClick={()=>{setJoinError(""); joinPanel.current?.showModal();}}>Join a table</Button>
         {photo && (
           <>
