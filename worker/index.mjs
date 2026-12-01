@@ -5,6 +5,11 @@
  * ILMU vision model. The API key lives in a Worker secret (ILMU_API_KEY) and
  * never reaches a phone or a browser.
  */
+import { Room } from "./room-do.mjs";
+
+export { Room };
+
+const ROOM_PATH = /^\/api\/rooms\/([A-F0-9]{8})(?:\/(publish|join|claim|ready|settle|paid|review|remove|leave))?$/;
 const ILMU_URL = "https://api.ilmu.ai/anthropic/v1/messages";
 const MODEL = "ilmu-glm-5.3-flash";
 const MAX_IMAGE_BYTES = 6 * 1024 * 1024;
@@ -49,6 +54,54 @@ function corsHeaders(request, url) {
     headers["Access-Control-Allow-Methods"] = "POST, OPTIONS";
   }
   return headers;
+}
+
+async function sha256Hex(text) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function rooms(request, env, url) {
+  const headers = corsHeaders(request, url);
+  const fail = (status, error) => Response.json({ error }, { status, headers });
+
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
+  const match = url.pathname.match(ROOM_PATH);
+  if (!match) return fail(404, "Unknown room");
+  const [, code, action = ""] = match;
+  if (request.method !== (action ? "POST" : "GET")) return fail(405, "Method not allowed");
+
+  const token = (request.headers.get("authorization") || "").replace(/^Bearer /, "");
+  if (!/^[a-f0-9]{48}$/.test(token)) return fail(403, "Missing device identity");
+
+  let body = "";
+  if (action) {
+    body = await request.text();
+    if (new TextEncoder().encode(body).length > 8 * 1024 * 1024) return fail(413, "Payment QR is too large");
+  }
+
+  const callerId = "member-" + (await sha256Hex(token)).slice(0, 32);
+  const stub = env.ROOMS.get(env.ROOMS.idFromName(code));
+  const inner = new URL("https://room.internal/");
+  inner.searchParams.set("code", code);
+  if (action) inner.searchParams.set("action", action);
+  inner.searchParams.set("caller", callerId);
+
+  const result = await stub.fetch(new Request(inner, {
+    method: "POST",
+    headers: {
+      "x-token": token,
+      "x-invite": request.headers.get("x-invite") || "",
+      "content-type": "application/json",
+    },
+    body: action ? body : undefined,
+  }));
+  const data = await result.json().catch(() => ({ error: "Unavailable" }));
+  if (!result.ok) return Response.json(data, { status: result.status, headers });
+  if (!action && url.searchParams.get("revision") === String(data.revision)) {
+    return Response.json({ unchanged: true, revision: data.revision }, { headers });
+  }
+  return Response.json(data, { headers });
 }
 
 async function receipt(request, url, env) {
@@ -152,6 +205,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/api/receipt") return receipt(request, url, env);
+    if (url.pathname.startsWith("/api/rooms/")) return rooms(request, env, url);
     return env.ASSETS.fetch(request);
   },
 };
