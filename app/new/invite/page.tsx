@@ -63,10 +63,20 @@ export default function InvitePage() {
     setShowLink(!copied);
   }
 
-  function shareRoomLink() {
+  async function shareRoomLink() {
     if (!roomLink) return;
     const message = `Join my Table Split room: ${roomLink}`;
-    window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer");
+    // Standalone iOS (Add to Home Screen) has no window to open, so lead with
+    // the native share sheet and fall back to wa.me only inside a browser.
+    if (navigator.share) {
+      try { await navigator.share({ title: "Table Split", text: message }); return; } catch { return; }
+    }
+    const opened = window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer");
+    if (!opened) {
+      const copied = await copyText(roomLink);
+      setNotice(copied ? "Link copied — paste it in WhatsApp." : "Select the room link to copy it.");
+      setShowLink(!copied);
+    }
   }
 
   return (
