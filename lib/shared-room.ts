@@ -64,3 +64,10 @@ export async function publishRoom(bill: Bill) {
   await roomRequest(bill.roomCode,"publish",{bill});
   return roomOrigin(bill.roomCode) + memberUrl(bill.roomCode) + "#invite=" + localStorage.getItem(prefix(bill.roomCode));
 }
+
+/** The shareable member link for a room already published by this device. */
+export function inviteLink(code: string) {
+  const invite = localStorage.getItem(prefix(code));
+  if (!invite || !/^[a-f0-9]{48}$/.test(invite)) return "";
+  return roomOrigin(code) + memberUrl(code) + "#invite=" + invite;
+}

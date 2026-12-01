@@ -110,11 +110,11 @@ export default function PayerPage() {
       <form className="payer-form" onSubmit={createRoom}>
         {saved&&<Button variant="secondary" onClick={()=>{setName(saved.name);setPhone(saved.phone);setExistingQr(saved.qrDataUrl);setQr(null);}}>Use saved payment details</Button>}
         <label className="payer-field">
-          <span>Your name</span>
+          <span>Your name <small className="payer-required">Required</small></span>
           <input type="text" autoFocus enterKeyHint="next" value={name} autoComplete="name" maxLength={120} onChange={event => setName(event.target.value)} required />
         </label>
         <label className="payer-field">
-          <span>Your phone number</span>
+          <span>Your phone number <small className="payer-optional">Optional</small></span>
           <input type="tel" value={phone} autoComplete="tel" onChange={event => setPhone(event.target.value)} />
         </label>
         <label><input type="checkbox" checked={participates} onChange={e => setParticipates(e.target.checked)} /> Include me in the split</label>

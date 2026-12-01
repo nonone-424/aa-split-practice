@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "../components/Button";
 import { ReceiptIllustration } from "../components/ReceiptIllustration";
 import { HomeIcon } from "../components/HomeIcons";
+import { QrScanner } from "../components/QrScanner";
 import { isNativeApp, nativePhoto } from "../lib/native-photo";
 import type { Bill } from "../lib/bill";
 import { billTitle, listSavedBills, canContinueBill, continuationHref } from "../lib/bill-history";
@@ -51,6 +52,7 @@ export default function HomePage() {
   const [error, setError] = useState("");
   const joinPanel = useRef<HTMLDialogElement>(null);
   const [joinError,setJoinError] = useState("");
+  const [scanning,setScanning] = useState(false);
   const [invite,setInvite] = useState("");
   const [web,setWeb] = useState(false);
   useEffect(()=>setWeb(!isNativeApp()),[]);
@@ -192,7 +194,9 @@ export default function HomePage() {
             <label className="join-panel-field">Invitation link<input className="join-link-input" value={invite} onChange={e=>{setInvite(e.target.value); setJoinError("");}} inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} aria-invalid={!!joinError} aria-describedby={joinError ? "join-panel-error" : undefined} /></label>
             {joinError && <p className="error-message" id="join-panel-error" role="alert">{joinError}</p>}
             <Button type="submit" disabled={!invite.trim()}>Join table</Button>
-            {canReadReceipts()&&<Button variant="secondary" onClick={scanInvite}>Scan invitation QR</Button>}
+            {scanning
+              ? <QrScanner onResult={link => { setScanning(false); join(link); }} onCancel={() => setScanning(false)} />
+              : <Button variant="secondary" onClick={() => { setJoinError(""); if (canReadReceipts()) void scanInvite(); else setScanning(true); }}>Scan invitation QR</Button>}
           </form>
         </div>
       </dialog>

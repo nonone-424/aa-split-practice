@@ -1,0 +1,29 @@
+.qr-scanner {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  padding: 8px 0 4px;
+}
+
+.qr-scanner-video {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  max-height: 46vh;
+  object-fit: cover;
+  border-radius: 16px;
+  background: var(--ink, #111a3c);
+}
+
+.qr-scanner-hint {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink, #111a3c);
+  opacity: 0.75;
+}
+
+.qr-scanner-error {
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: var(--error, #a93327);
+  text-align: center;
+}

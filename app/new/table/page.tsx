@@ -169,6 +169,7 @@ export default function TablePage() {
           <p className="table-hint">Only {payerName} can settle. You can close this screen and wait for the update.</p>
         ) : (
           <>
+            <Button onClick={() => router.push(`/new/invite?room=${bill.roomCode}`)}>Invite more friends</Button>
             <Button onClick={() => settle()} disabled={!canSettle || busy}>Settle bill</Button>
             {!canSettle && (
               <p className="table-hint">
