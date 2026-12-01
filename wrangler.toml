@@ -1,0 +1,8 @@
+name = "aa-split"
+main = "worker/index.mjs"
+compatibility_date = "2026-11-01"
+
+[assets]
+directory = "./out"
+binding = "ASSETS"
+run_worker_first = ["/api/receipt"]

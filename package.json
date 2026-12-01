@@ -10,7 +10,8 @@
     "build:ios": "TABLE_SPLIT_IOS=1 next build",
     "ios:sync": "npm run build:ios && cap sync ios",
     "ios:open": "cap open ios",
-    "e2e": "node e2e/flow.mjs"
+    "e2e": "node e2e/flow.mjs",
+    "ship": "npm run build:ios && npx wrangler deploy"
   },
   "dependencies": {
     "@capacitor/camera": "^8.2.6",
