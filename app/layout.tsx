@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   title: "Table Split",
   description: "Split a receipt with your friends.",
   manifest: "/manifest.webmanifest",
-  appleWebApp: { capable: true, title: "Table Split", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "Table Split", statusBarStyle: "black-translucent" },
   icons: { apple: "/app-icon-192.png" },
 };
 
@@ -17,11 +17,12 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: "#FFFCF5",
+  colorScheme: "light",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" style={{ colorScheme: "light" }}>
       <body><Splash /><NativeFeedback />{children}</body>
     </html>
   );

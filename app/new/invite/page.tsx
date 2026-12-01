@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import QRCode from "qrcode";
 import { BillHeader } from "../../../components/BillHeader";
 import { Button } from "../../../components/Button";
 import {
@@ -41,6 +40,8 @@ export default function InvitePage() {
       if (!active) return;
       setRoomLink(link);
       setNotice("");
+      // Loaded on demand: only this page needs the QR encoder.
+      const { default: QRCode } = await import("qrcode");
       const image = await QRCode.toDataURL(link, { width:456, margin:4, color:{dark:"#111A3C",light:"#FFFFFF"} });
       if (active) setQrImage(image);
     }).catch(() => {

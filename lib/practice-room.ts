@@ -92,8 +92,11 @@ export function loadBill(code = PRACTICE_ROOM_CODE): Bill | null {
     const raw = localStorage.getItem(billKey(code));
     if (!raw) return null;
     const bill = JSON.parse(raw) as Bill;
+    // Reject shapes this build cannot understand (older or newer drafts) so a
+    // stale entry can never crash a page; structuredClone guards mutations.
     if (!bill || !Array.isArray(bill.items) || !Array.isArray(bill.members)) return null;
-    return bill;
+    if (typeof bill.mode !== "string" || typeof bill.receiptTotalCents !== "number") return null;
+    return structuredClone(bill);
   } catch {
     return null;
   }
