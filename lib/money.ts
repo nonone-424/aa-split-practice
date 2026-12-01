@@ -15,3 +15,13 @@ export function parseAmount(value: string): number | null {
   const cents = Number(whole) * 100 + Number(fraction.padEnd(2,"0"));
   return Number.isSafeInteger(cents) && cents <= 100000000 ? cents : null;
 }
+
+/**
+ * The rate printed next to a fee, so diners can check "10% service, 6% SST".
+ * Returns an empty string when there is no sensible base to divide by.
+ */
+export function feeRate(cents: number, baseCents: number): string {
+  if (!Number.isFinite(cents) || !Number.isFinite(baseCents) || cents <= 0 || baseCents <= 0) return "";
+  const percent = Math.round((cents / baseCents) * 1000) / 10;
+  return `${Number.isInteger(percent) ? percent : percent.toFixed(1)}%`;
+}

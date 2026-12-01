@@ -3,7 +3,7 @@
 import { useId, useRef, useState } from "react";
 import { computeSplit, distributeRemainder, payerMemberId, type Bill } from "../lib/bill";
 import { billTitle, paymentComplete } from "../lib/bill-history";
-import { rm } from "../lib/money";
+import { feeRate, rm } from "../lib/money";
 import { copyText } from "../lib/clipboard";
 import { Button } from "./Button";
 import "../app/new/table/summary/summary.css";
@@ -11,6 +11,10 @@ import "../app/history/history.css";
 
 export function SavedBillDetails({ bill, memberId }: { bill: Bill; memberId?: string }) {
   const split = computeSplit(bill);
+  const dishesCents = bill.items.reduce((sum, item) => sum + item.cents, 0);
+  const rateFor = (label: string) => label === "Service charge"
+    ? feeRate(bill.serviceCents, dishesCents)
+    : label === "SST" ? feeRate(bill.sstCents, dishesCents + bill.serviceCents) : "";
   const own = split.shares.find(share=>share.memberId===memberId);
   return <>
     <div className="summary-total"><span>Table total</span><strong>{rm(bill.receiptTotalCents)}</strong></div>
@@ -35,7 +39,7 @@ export function SavedBillDetails({ bill, memberId }: { bill: Bill; memberId?: st
         bill.members.filter(m => m.claims.includes(item.id)).map(m => m.name).join(", ")}</small></span><strong>{rm(item.cents)}</strong></li>)}
       {([["Service charge",bill.serviceCents],["SST",bill.sstCents],["Rounding",bill.roundingCents],
         ["Receipt difference",split.shares.reduce((sum,s) => sum+s.adjustmentCents,0)]] as const).filter(([,amount]) => amount !== 0).map(([label,amount]) =>
-        <li key={label}><span>{label}</span><strong>{rm(amount)}</strong></li>)}
+        <li key={label}><span>{label}{rateFor(label) && <small className="history-meta"> {rateFor(label)}</small>}</span><strong>{rm(amount)}</strong></li>)}
     </ul></section>
   </>;
 }

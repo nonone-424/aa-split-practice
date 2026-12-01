@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "../../../components/Button";
 import { BillHeader } from "../../../components/BillHeader";
 import type { BillItem } from "../../../lib/bill";
-import { money, parseAmount } from "../../../lib/money";
+import { feeRate, money, parseAmount } from "../../../lib/money";
 import { canReadReceipts, readReceiptLines } from "../../../lib/receipt-ocr";
 import { scanReceiptOnServer } from "../../../lib/ilmu-scan";
 import { parseReceipt, rowsFromLines } from "../../../lib/receipt-parse";
@@ -203,8 +203,12 @@ export default function ReviewReceipt() {
       </section>
 
       <div className="review-charges">
-        {([["service", "Service charge"], ["tax", "SST"], ["receipt", "Total price"]] as const).map(([key, label]) => (
-          <label key={key}>{label}<input inputMode="decimal" placeholder="0.00"
+        {([
+          ["service", "Service charge", feeRate(service ?? 0, itemsTotal)],
+          ["tax", "SST", feeRate(tax ?? 0, itemsTotal + (service ?? 0))],
+          ["receipt", "Total price", ""],
+        ] as const).map(([key, label, rate]) => (
+          <label key={key}>{label}{rate && <small className="fee-rate">{rate}</small>}<input inputMode="decimal" placeholder="0.00"
             value={amounts[key]} onChange={e => { setAmounts({ ...amounts, [key]: e.target.value }); setAdjustment(""); }} /></label>
         ))}
       </div>
