@@ -164,3 +164,6 @@ e2e/screenshots/
 ios/App/App/public/
 ios/App/Pods/
 ios/DerivedData/
+
+# wrangler local cache
+.wrangler/
