@@ -1,0 +1,47 @@
+.join-screen {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 375px;
+  min-height: max(778px, 100dvh);
+  margin: 0 auto;
+  padding: var(--app-top-inset) 24px calc(max(34px, env(safe-area-inset-bottom, 0px)) + 16px);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 24px;
+}
+.join-screen .bill-heading p { color: #4a526d; }
+.join-artwork { display: block; width: 100%; height: 132px; object-fit: contain; margin-top: 32px; }
+.join-form { display: flex; flex-direction: column; flex: 1; margin-top: 20px; }
+.join-name { display: grid; gap: 8px; font-weight: 600; }
+.join-name input {
+  width: 100%;
+  min-height: 48px;
+  border: 1px solid #778098;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 400;
+  padding: 11px 16px;
+}
+.join-name input::placeholder { color: var(--ink); opacity: 1; }
+.join-name input:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.join-colour-field { margin: 32px 0 0; padding: 0; border: 0; min-width: 0; }
+.join-colour-field legend { padding: 0; margin: 0 0 8px; font-weight: 600; }
+.join-colours { display: grid; grid-template-columns: repeat(6, minmax(0, 48px)); gap: 7px; }
+.join-colour { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 1; border-radius: 50%; border: 2px solid transparent; cursor: pointer; }
+.join-colour input { position: absolute; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+.join-colour--selected { border-color: var(--blue); }
+.join-colour:has(input:focus-visible) { outline: 3px solid #f3ad21; outline-offset: 2px; }
+.join-colour-dot { display: grid; place-items: center; width: min(36px, 100%); aspect-ratio: 1; border-radius: 50%; color: #fff; }
+.join-member { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 12px; margin-top: 28px; background: var(--selected); border-radius: 8px; font-weight: 600; overflow-wrap: anywhere; }
+.join-member-avatar { display: grid; place-items: center; flex: 0 0 32px; width: 32px; height: 32px; color: #fff; border-radius: 50%; }
+.join-footer { display: grid; gap: 8px; margin-top: auto; padding-top: 24px; }
+
+.join-returning { gap: 8px; }
+.join-returning .join-member { margin-top: 8px; }
+.join-returning-note { margin: 0 0 8px; color: #4a526d; font-size: 14px; line-height: 20px; }
+.join-switch { border: 0; background: transparent; color: var(--blue); font: inherit; font-weight: 600; min-height: 44px; cursor: pointer; }
+.join-switch:focus-visible { outline: 3px solid #f3ad21; outline-offset: 2px; border-radius: 8px; }

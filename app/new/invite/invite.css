@@ -1,0 +1,32 @@
+.invite-screen {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 375px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: var(--app-top-inset) 24px calc(max(34px, env(safe-area-inset-bottom, 0px)) + 16px);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 24px;
+}
+.invite-screen .bill-heading p { color: #4a526d; }
+.invitation-ticket {
+  flex-shrink: 0;
+  margin-top: 32px;
+  height: 304px;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--blue);
+  color: #fff;
+  text-align: center;
+}
+.invitation-label { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; }
+.invitation-code { margin: 3px 0 0; font-size: 40px; line-height: 48px; font-weight: 700; }
+.invitation-qr { display: grid; place-items: center; width: 152px; height: 152px; margin: 25px auto 0; background: #fff; }
+.invitation-qr img { display: block; width: 152px; height: 152px; }
+.invite-actions { display: grid; gap: 8px; margin-top: 74px; }
+.invite-back { margin-top: 8px; }
+.invite-actions .button:disabled { opacity: .6; cursor: default; }
+.invite-link { width: 100%; padding: 8px; border: 1px solid #778098; border-radius: 8px; font-size: 14px; }

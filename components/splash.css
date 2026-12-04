@@ -1,0 +1,95 @@
+/*
+ * One-colour splash: the whole screen stays the app's cream from the native
+ * launch screen through to the home page, so there is no colour switch to read
+ * as a flicker. Only the mark and the wordmark move.
+ *
+ *   0.00–0.50s  receipt mark springs in
+ *   0.50–0.85s  AA and the tagline settle
+ *   0.85–1.15s  hold
+ *   1.05–1.30s  only the mark and the wordmark dissolve away; the cream
+ *               background stays, so removing the layer is invisible
+ */
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: var(--paper);
+  overflow: hidden;
+}
+
+.splash-mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  animation:
+    splash-mark-in 500ms 0ms cubic-bezier(.2, 1.35, .35, 1) both,
+    splash-dissolve 250ms 1050ms ease-in both;
+  will-change: transform, opacity;
+}
+
+.splash-mark svg {
+  display: block;
+  width: 64px;
+  height: 64px;
+}
+
+.splash-copy {
+  position: absolute;
+  top: calc(50% + 60px);
+  left: 0;
+  right: 0;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  text-align: center;
+  animation: splash-dissolve 250ms 1000ms ease-in both;
+}
+
+.splash-word {
+  color: var(--blue);
+  font-size: 30px;
+  line-height: 38px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  opacity: 0;
+  transform: translateY(10px);
+  animation: splash-copy-in 340ms 500ms cubic-bezier(.2, .8, .3, 1) both;
+}
+
+.splash-tag {
+  color: #6b7288;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 500;
+  opacity: 0;
+  transform: translateY(8px);
+  animation: splash-copy-in 300ms 650ms cubic-bezier(.2, .8, .3, 1) both;
+}
+
+@keyframes splash-mark-in {
+  from { opacity: 0; transform: scale(.84); }
+  55% { opacity: 1; transform: scale(1.06); }
+  78% { transform: scale(.98); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes splash-copy-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes splash-dissolve {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .splash-mark { animation: splash-dissolve 160ms 260ms ease-out both; }
+  .splash-word, .splash-tag { animation: splash-copy-in 140ms 120ms ease-out both; }
+}

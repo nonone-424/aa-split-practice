@@ -1,0 +1,18 @@
+.retry-screen {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 375px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: var(--app-top-inset) 24px calc(max(16px, env(safe-area-inset-bottom, 0px)) + 16px);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 24px;
+}
+.retry-screen .bill-heading p { color: #4a526d; }
+.retry-artwork { margin-top: 24px; }
+.retry-artwork { aspect-ratio: 392 / 344; }
+.retry-caption { margin: 8px 0 0; text-align: center; color: #4a526d; font-size: 13px; line-height: 18px; }
+.retry-footer { margin-top: auto; padding-top: 24px; display: grid; gap: 8px; }

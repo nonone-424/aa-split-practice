@@ -1,0 +1,60 @@
+.share-screen {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 375px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: var(--app-top-inset) 24px calc(max(16px, env(safe-area-inset-bottom, 0px)) + 16px);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 24px;
+}
+.share-screen .bill-heading { margin-top: 12px; }
+
+.share-banner { margin-top: 16px; padding: 16px; border-radius: 12px; background: var(--blue); color: #fff; }
+.share-banner--paid { background: var(--success); }
+.share-banner-label { margin: 0; font-size: 14px; line-height: 20px; opacity: .9; }
+.share-banner-amount { margin: 2px 0 0; font-size: 36px; line-height: 44px; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+.share-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-top: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+  min-height: 44px;
+}
+.share-chevron { color: #4a526d; }
+.share-chevron--open { transform: rotate(180deg); }
+.share-toggle:focus-visible { outline: 3px solid #f3ad21; outline-offset: 2px; border-radius: 8px; }
+
+.share-lines { margin-top: 8px; padding: 12px 16px; border-radius: 12px; background: var(--selected); }
+.share-lines ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.share-lines li { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; line-height: 22px; }
+.share-lines em { font-style: normal; color: #4a526d; }
+.share-value { font-variant-numeric: tabular-nums; font-weight: 600; }
+
+.share-collapsed {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--selected);
+  font-weight: 600;
+}
+
+.share-footer { margin-top: auto; padding-top: 24px; display: grid; gap: 8px; }
+.share-paid { margin: 0; text-align: center; color: var(--success); font-size: 13px; line-height: 18px; }
+.share-empty { margin-top: 32px; }

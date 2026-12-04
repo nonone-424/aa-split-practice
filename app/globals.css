@@ -1,0 +1,256 @@
+@import "tailwindcss";
+
+:root {
+  --paper: #fffcf5;
+  --blue: #1843de;
+  --ink: #111a3c;
+  --selected: #e8eeff;
+  --error: #a93327;
+  --success: #196449;
+  --app-top-inset: max(44px, env(safe-area-inset-top, 0px));
+  --spring-ease: cubic-bezier(.22, .8, .32, 1.2);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "SF Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  /* Native-app feel: long pressing a label should not raise iOS text selection
+     or the copy/share callout. Fields still behave like fields. */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+input, textarea, select, [contenteditable="true"] {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+
+a, img { -webkit-touch-callout: none; }
+
+html:has(main.home) { overflow:hidden; overscroll-behavior:none; }
+.home {
+  position: relative;
+  width: 100%;
+  max-width: 375px;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: clip;
+  margin: 0 auto;
+  padding: var(--app-top-inset) 24px calc(env(safe-area-inset-bottom, 0px) + 16px);
+  background: var(--paper);
+}
+.home-header {
+  height: 44px;
+  flex: 0 0 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 20px;
+  line-height: 24px;
+  font-weight: 600;
+  color: var(--blue);
+}
+.home-icon { flex: 0 0 24px; width: 24px; height: 24px; }
+.join-link-input, .history-search { width:100%; min-height:48px; padding:10px 12px; border:1px solid #778098; border-radius:8px; background:white; color:var(--ink); }
+html:has(.join-panel[open]) { overflow: hidden; }
+.join-panel { position:fixed; inset:auto 0 0; margin:0 auto; width:100%; max-width:375px; max-height:calc(100dvh - var(--app-top-inset)); border:0; padding:0; border-radius:24px 24px 0 0; background:var(--paper); color:var(--ink); overflow:auto; overscroll-behavior:contain; }
+.native-app .join-panel { max-width:100%; }
+.join-panel::backdrop { background:rgba(17,26,60,.48); }
+.join-panel-content { padding:20px 24px calc(env(safe-area-inset-bottom, 0px) + 24px); }
+.join-panel-header { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.join-panel-header h2 { margin:0; color:var(--blue); font-size:24px; line-height:32px; font-weight:700; }
+.join-panel-close { flex:0 0 44px; width:44px; height:44px; border:0; border-radius:50%; background:var(--selected); color:var(--blue); font-size:26px; line-height:1; cursor:pointer; }
+.join-panel-content > p { margin:8px 0 24px; font-size:16px; line-height:24px; }
+.join-panel-form { display:grid; gap:12px; }
+.join-panel-field { display:grid; gap:8px; font-size:16px; font-weight:600; }
+.join-link-input { font-size:16px; font-weight:400; }
+/* Dialogs focus the first control when they open, and WebKit treats that as
+   focus-visible, so the close button flashed a dark blue ring that vanished on
+   the next tap. Show the focus with a darker fill instead of an outline. */
+.join-panel-close:focus-visible { outline:none; background:#dbe2f8; }
+.join-link-input:focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
+html:has(.saved-bill-sheet[open]) { overflow:hidden; }
+.saved-bill-sheet { position:fixed; inset:auto 0 0; margin:0 auto; width:100%; max-width:375px; max-height:calc(100dvh - var(--app-top-inset)); border:0; padding:0; border-radius:24px 24px 0 0; background:var(--paper); color:var(--ink); overflow:hidden; }
+.native-app .saved-bill-sheet { max-width:100%; }
+.saved-bill-sheet::backdrop { background:rgba(17,26,60,.48); }
+.saved-bill-sheet-layout { display:flex; flex-direction:column; max-height:calc(100dvh - var(--app-top-inset)); }
+.saved-bill-sheet-header { display:flex; align-items:center; gap:12px; padding:16px 24px 12px; border-bottom:1px solid #d9dce4; flex:none; }
+.saved-bill-sheet-header h2 { margin:0; font-size:24px; font-weight:700; color:var(--blue); }
+.saved-bill-sheet-header p { margin:2px 0 0; font-size:13px; color:#4a526d; overflow-wrap:anywhere; }
+.saved-bill-sheet-body { min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:0 24px calc(env(safe-area-inset-bottom, 0px) + 24px); }
+.saved-bill-sheet-body .summary-total { margin-top:16px; }
+.saved-bill-share { margin-top:24px; }
+.receipt-original { margin:12px 0; color:var(--blue); }
+.receipt-original img { width:100%; margin-top:10px; border-radius:10px; }
+.receipt-scroll { overflow:auto; }
+.claim-filters { display:flex; gap:8px; padding:8px 0; }
+.claim-filters button { flex:1; min-height:44px; border:1px solid var(--blue); border-radius:10px; color:var(--blue); }
+.claim-filters button[aria-pressed=true] { background:var(--blue); color:white; }
+.settlement-preview { list-style:none; padding:0; max-height:40vh; overflow:auto; }
+.settlement-preview li { display:flex; justify-content:space-between; padding:10px 0; }
+.table-members { margin-top:16px; }
+.intro { flex: none; padding-top: 16px; }
+.intro h1 {
+  margin: 0;
+  font-size: 48px;
+  line-height: 58px;
+  font-weight: 800;
+  letter-spacing: 0;
+  color: var(--blue);
+}
+.intro p {
+  margin: 12px 0 0;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 400;
+  color: var(--ink);
+}
+.home-visual {
+  width: 100%;
+  flex: 0 1 auto;
+  min-height: 0;
+  aspect-ratio: 327 / 286;
+  margin-top: 16px;
+}
+.receipt-artwork {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.actions { display: grid; flex: none; gap: 10px; margin-top: 12px; }
+.home-ongoing { flex:0 0 auto; display:grid; gap:6px; margin:8px 0 0; }
+.home-ongoing .continue-room { margin:0; padding:10px 12px; }
+.home--photo .intro { padding-top:8px; }
+.home--photo .intro h1 { font-size:36px; line-height:40px; }
+.home--photo .intro p { margin-top:6px; }
+@media (max-height:720px) {
+  .home .intro { padding-top:8px; }
+  .home .intro h1 { font-size:36px; line-height:40px; }
+  .home .intro p { margin-top:6px; }
+  .home-visual { margin-top:8px; }
+  .actions { gap:8px; margin-top:8px; }
+  /* No max-height here: the shortcut must never be cut in half on short phones. */
+}
+.button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  padding: 11px 16px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  font: inherit;
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 24px;
+  cursor: pointer;
+}
+.button--primary { color: #fff; background: var(--blue); }
+.button--primary:active { background: #1033b8; }
+.button--secondary { color: var(--blue); background: var(--paper); border-color: var(--blue); }
+.button--secondary:active { background: var(--selected); }
+.button--text { color: var(--blue); background: transparent; }
+/* A disabled control must look disabled, otherwise a tap reads as "the app is broken". */
+.button:disabled, .button[aria-disabled="true"] {
+  opacity: .45;
+  cursor: default;
+  background: #cfd4e0;
+  border-color: #cfd4e0;
+  color: #5b6172;
+}
+.button--secondary:disabled, .button--text:disabled { background: transparent; border-color: #cfd4e0; color: #8b92a6; }
+.button:disabled:active { background: #cfd4e0; }
+.button:focus-visible, .remove-photo:focus-visible { outline: 3px solid #f3ad21; outline-offset: 3px; }
+.photo-preview { position: relative; width: 100%; height: 100%; border: 1px solid #d5d9e5; background: var(--selected); border-radius: 12px; overflow: hidden; display: grid; place-items: center; }
+.photo-preview img { width: 100%; height: 100%; object-fit: contain; }
+.photo-fallback { display: grid; text-align: center; padding: 20px; gap: 8px; overflow-wrap: anywhere; }
+.remove-photo { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; border: 0; border-radius: 50%; width: 44px; height: 44px; color: #fff; background: var(--ink); font-size: 27px; cursor: pointer; }
+.selection-status, .error-message, .notice { margin: 0; font-size: 13px; line-height: 18px; }
+.selection-status { color: var(--success); }
+.error-message { color: var(--error); }
+.notice { color: var(--ink); text-align: center; }
+
+.bill-navigation { position: relative; display: flex; align-items: center; justify-content: center; height: 44px; flex-shrink: 0; font-size: 16px; font-weight: 600; }
+.bill-back { position: absolute; left: -12px; top: 0; width: 44px; height: 44px; display: grid; place-items: center; color: var(--blue); }
+.bill-heading { margin-top: 24px; }
+.bill-heading h1 { margin: 0; color: var(--blue); font-size: 32px; line-height: 40px; font-weight: 700; }
+.bill-heading p { margin: 8px 0 0; font-weight: 400; color: var(--ink); line-height: 24px; font-size: 16px; }
+.bill-back:focus-visible { outline: 3px solid #f3ad21; outline-offset: -3px; border-radius: 8px; }
+
+@media (min-width: 376px) {
+  body { background: #f0f0f0; }
+}
+
+/* The native phone fills the display, including newer iPhone widths. */
+.native-app body { background: var(--paper); }
+.native-app main.home, .native-app main[class$="-screen"] { max-width: 100%; }
+
+@media (max-width: 374px) {
+  .intro h1 { font-size: clamp(36px, 12.8vw, 48px); line-height: 1.21; }
+  .intro p { overflow-wrap: break-word; }
+}
+
+.home-history { margin-left: auto; color: var(--blue); font-size: 14px; font-weight: 600; padding: 10px 0; }
+.continue-room { display: flex; flex-direction: column; gap: 5px; padding: 14px 16px; margin: 12px 0; border: 1px solid #d8ddeb; border-radius: 14px; color: var(--blue); text-decoration: none; }
+.continue-room span { font-size: 13px; }
+.sync-message { padding: 10px 14px; background: #fff2d6; color: #704700; font-size: 13px; border-radius: 10px; }
+.transfer-review { display: block; padding: 8px 0; color: var(--blue); font-size: 13px; text-decoration: underline; }
+
+/* Short, damped spring responses: only transform/opacity, never page layout. */
+@keyframes spring-sheet {
+  0% { transform:translateY(56px); opacity:0; }
+  57% { transform:translateY(-5px); opacity:1; }
+  79% { transform:translateY(1.5px); }
+  100% { transform:translateY(0); opacity:1; }
+}
+@keyframes spring-dialog {
+  0% { transform:translateY(12px) scale(.96); opacity:0; }
+  62% { transform:translateY(-1px) scale(1.015); opacity:1; }
+  82% { transform:translateY(0) scale(.997); }
+  100% { transform:translateY(0) scale(1); opacity:1; }
+}
+@keyframes spring-selection {
+  0% { transform:scale(.8); }
+  55% { transform:scale(1.12); }
+  78% { transform:scale(.97); }
+  100% { transform:scale(1); }
+}
+@keyframes spring-number {
+  0% { transform:translateY(4px) scale(.96); opacity:.72; }
+  62% { transform:translateY(-1px) scale(1.035); opacity:1; }
+  100% { transform:translateY(0) scale(1); opacity:1; }
+}
+@keyframes spring-backdrop { from { opacity:0; } to { opacity:1; } }
+
+@media (prefers-reduced-motion:no-preference) {
+  .button:not(:disabled), .join-panel-close, .bill-back, .claim-filters button {
+    transition:transform 300ms var(--spring-ease), background-color 160ms ease, border-color 160ms ease;
+  }
+  .button:not(:disabled):not([aria-disabled="true"]):active, .join-panel-close:active,
+  .bill-back:active, .claim-filters button:active { transform:scale(.965); transition-duration:80ms; }
+  .join-panel[open], .saved-bill-sheet[open] { animation:spring-sheet 460ms cubic-bezier(.22, .9, .3, 1) both; box-shadow:0 10px 0 var(--paper); }
+  .settle-confirm[open], .receipt-editor[open] { animation:spring-dialog 400ms cubic-bezier(.22, .9, .3, 1) both; }
+  .join-panel[open]::backdrop, .saved-bill-sheet[open]::backdrop,
+  .settle-confirm[open]::backdrop, .receipt-editor[open]::backdrop { animation:spring-backdrop 240ms ease-out both; }
+  .claim-item { transition:background-color 140ms ease, border-color 140ms ease; }
+  .claim-item--mine .claim-check, .join-colour--selected .join-colour-dot,
+  .join-member-avatar { animation:spring-selection 380ms cubic-bezier(.24, .9, .3, 1.05); }
+  .motion-amount { animation:spring-number 360ms cubic-bezier(.24, .9, .3, 1.05); }
+  .paid-stamp { animation:spring-selection 470ms cubic-bezier(.24, .9, .3, 1.05); }
+  .claim-progress-bar > span { transition:transform 420ms var(--spring-ease); }
+  .share-chevron { transition:transform 340ms var(--spring-ease); }
+}
+@media (prefers-reduced-motion:reduce) {
+  .button, .join-panel-close, .bill-back, .claim-filters button, .share-chevron,
+  .claim-progress-bar > span, .claim-item { transition:none; }
+}

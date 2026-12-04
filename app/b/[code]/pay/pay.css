@@ -1,0 +1,37 @@
+.pay-screen {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 375px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: var(--app-top-inset) 24px calc(max(16px, env(safe-area-inset-bottom, 0px)) + 16px);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 24px;
+}
+.pay-screen .bill-heading { margin-top: 12px; }
+.pay-screen .bill-heading h1 { font-size: 32px; }
+.pay-screen .bill-heading p { color: #4a526d; }
+.pay-amount { margin: 16px 0 0; font-size: 44px; line-height: 52px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
+.pay-qr {
+  display: grid;
+  place-items: center;
+  margin-top: 20px;
+  min-height: 200px;
+  padding: 20px;
+  border-radius: 12px;
+  background: #fff;
+  border: 1px solid #e2e5ee;
+}
+.pay-qr img { width: 200px; height: 200px; object-fit: contain; }
+.pay-qr p { margin: 0; color: #4a526d; font-size: 14px; line-height: 20px; text-align: center; }
+.pay-meta { margin-top: 16px; display: grid; gap: 4px; }
+.pay-meta div { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+.pay-meta span { font-variant-numeric: tabular-nums; }
+.pay-meta button { border: 0; background: transparent; color: var(--blue); font: inherit; font-weight: 600; cursor: pointer; }
+.pay-meta button:disabled { color: #8b92a6; cursor: default; }
+.pay-meta button:focus-visible { outline: 3px solid #f3ad21; outline-offset: 2px; border-radius: 6px; }
+.pay-footer { margin-top: auto; padding-top: 24px; display: grid; gap: 8px; }
+.pay-note { margin: 0; font-size: 13px; line-height: 18px; color: #4a526d; text-align: center; }
