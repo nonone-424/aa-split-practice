@@ -23,7 +23,7 @@ export default function InvitePage() {
   const [notice, setNotice] = useState("");
   const [showLink, setShowLink] = useState(false);
   const [members,setMembers] = useState<string[]>([]);
-  const refresh = useCallback(()=>setMembers(loadBill(activeRoomCode())?.members.map(m=>m.name) ?? []),[]);
+  const refresh = useCallback(()=>setMembers(loadBill(activeRoomCode())?.members.filter(m=>m.id!==loadBill(activeRoomCode())?.payer.memberId).map(m=>m.name) ?? []),[]);
   useEffect(refresh,[refresh]);
   useResume(refresh);
 
@@ -87,6 +87,7 @@ export default function InvitePage() {
         navigationTitle={`Room ${roomCode}`}
         title="Invite friends"
         description={`Scan to join ${payer}’s table.`}
+
       />
       <section className="invitation-ticket" aria-label="Room invitation">
         <p className="invitation-label">Room code</p>
