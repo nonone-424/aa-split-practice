@@ -57,16 +57,11 @@ export default function HomePage() {
   const [web,setWeb] = useState(false);
   useEffect(()=>setWeb(!isNativeApp()),[]);
   function join(value=invite) {
-    // Any link with a valid room code is accepted; the #invite= fragment is
-    // optional because browsers strip it when copying from the address bar.
-    // A missing invite key only means the sharer must re-share via Copy room
-    // link if private-room access is needed.
     try {
       const url = new URL(value.trim());
       const code = url.searchParams.get("room") || "";
       const key = new URLSearchParams(url.hash.slice(1)).get("invite") || "";
-      if (!/^[A-F0-9]{8}$/.test(code) || url.origin !== roomOrigin(code)) throw new Error();
-      if (key && !/^[a-f0-9]{48}$/.test(key)) throw new Error();
+      if (!/^[A-F0-9]{8}$/.test(code) || !/^[a-f0-9]{48}$/.test(key) || url.origin !== roomOrigin(code)) throw new Error();
       joinPanel.current?.close();
       router.push(memberUrl(code)+"#invite="+key);
     } catch { setJoinError("Paste a valid Table Split invitation from your room server."); }

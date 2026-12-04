@@ -206,13 +206,6 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === "/api/receipt") return receipt(request, url, env);
     if (url.pathname.startsWith("/api/rooms/")) return rooms(request, env, url);
-    const asset = await env.ASSETS.fetch(request);
-    const type = asset.headers.get("content-type") || "";
-    if (!type.includes("text/html")) return asset;
-    // The iPhone shell loads this URL, so never let a stale HTML document keep
-    // pointing at old chunks.
-    const headers = new Headers(asset.headers);
-    headers.set("Cache-Control", "no-cache, must-revalidate");
-    return new Response(asset.body, { status: asset.status, headers });
+    return env.ASSETS.fetch(request);
   },
 };
